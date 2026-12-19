@@ -456,4 +456,4 @@ async def analyze_video(
             f"Output script target language: {out_lang_name}.\n"
             f"Task: {mode_instruction}\n"
             f"Output {scene_count} chronological scenes with videoStartSec, durationSec (4-6), speaker, original_line, and natural spoken text strictly in {out_lang_name}.\n"
-            + (f"
+            +(f"
