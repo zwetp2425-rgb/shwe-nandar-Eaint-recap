@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+yt-dlp
+edge-tts
+pydantic
+google-genai
+python-multipart
+uvicorn
