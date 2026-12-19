@@ -33,13 +33,13 @@
       <nav class="flex items-center bg-panel border border-white/10 rounded-xl p-1 gap-1 order-3 sm:order-2 w-full sm:w-auto">
         <button type="button" data-step="1" onclick="switchStep(1)" class="step-tab flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold bg-violet-600 text-white">1 Source</button>
         <button type="button" data-step="2" onclick="switchStep(2)" class="step-tab flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-300">2 Script & Voice</button>
-        <button type="button" data-step="3" onclick="switchStep(3)" class="step-tab flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-300">3 Brand</button>
+        <button type="button" data-step="3" onclick="switchStep(3)" class="step-tab flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-300">3 Brand & Audio</button>
       </nav>
 
       <div class="flex items-center gap-2 order-2 sm:order-3">
         <button type="button" onclick="toggleApiModal(true)" class="bg-panel border border-violet-500/40 hover:bg-violet-600/20 rounded-xl px-2.5 py-1.5 text-xs font-bold text-violet-200 flex items-center gap-1.5">
           <span>🔑 API Keys</span>
-          <span id="apiCountBadge" class="px-1.5 py-0.5 rounded bg-violet-600 text-[10px] text-white">0/4</span>
+          <span id="apiCountBadge" class="px-1.5 py-0.5 rounded bg-violet-600 text-[10px] text-white">0/3</span>
         </button>
         <select id="headerBrandKitSelect" onchange="applyBrandKitById(this.value)" class="bg-panel border border-white/15 rounded-xl px-2 py-1.5 text-xs text-white max-w-[120px]"></select>
       </div>
@@ -65,7 +65,7 @@
               <input id="localVideoInput" type="file" accept="video/*,.mp4,.mov,.mkv,.webm,.3gp" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onchange="handleLocalVideoUpload(event)" />
               <div class="w-12 h-12 rounded-2xl bg-violet-500/15 text-violet-300 flex items-center justify-center text-xl mb-2 pointer-events-none"><i class="fa-solid fa-film"></i></div>
               <span class="text-sm font-semibold text-white pointer-events-none">ဖုန်းထဲမှ Video ရွေးချယ်တင်ရန်</span>
-              <span class="text-xs text-gray-400 mt-1 font-myanmar pointer-events-none">MP4, MOV, MKV, WebM ဖိုင်များ တိုက်ရိုက်တင်နိုင်ပါသည်။</span>
+              <span class="text-xs text-gray-400 mt-1 font-myanmar pointer-events-none">MP4, MOV, MKV, WebM (15 မိနစ်အောက် Short Drama များ ပိုမြန်ပါသည်)</span>
             </div>
             <div id="uploadedFileInfo" class="hidden rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-3 py-2 text-xs text-emerald-300 flex justify-between">
               <span id="uploadedFileName" class="truncate font-mono"></span>
@@ -78,6 +78,10 @@
               <input id="sourceLinkInput" type="url" placeholder="Bilibili / RedNote / YouTube / TikTok Link..." class="flex-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-white" />
               <button type="button" onclick="handleLinkFetch()" class="px-4 py-2.5 rounded-xl bg-violet-600 text-xs font-bold text-white shrink-0">⬇ Auto Download</button>
             </div>
+            <button type="button" onclick="document.getElementById('cookiesBox').classList.toggle('hidden')" class="text-[11px] text-gray-400 underline">+ Cookies ထည့်ရန် (RedNote/Bilibili Block ခံရပါက)</button>
+            <div id="cookiesBox" class="hidden">
+              <textarea id="cookiesInput" rows="2" placeholder="cookies.txt စာသား (Optional)..." class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-[11px] font-mono text-white"></textarea>
+            </div>
             <div id="linkFetchStatus" class="hidden rounded-xl bg-obsidian/90 border border-white/10 p-3 space-y-2 text-xs">
               <div class="flex justify-between"><span id="linkFetchMessage">Downloading...</span><span id="linkFetchPercent" class="font-mono text-violet-300">0%</span></div>
               <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden"><div id="linkFetchBar" class="h-full w-0 bg-gradient-to-r from-violet-500 to-emerald-400"></div></div>
@@ -87,10 +91,10 @@
 
           <div id="tabPanelStock" class="tab-panel hidden space-y-3">
             <div class="flex gap-2">
-              <input id="pexelsQueryInput" type="text" placeholder="Pexels Stock Clip ရှာရန် (e.g. city night, football)..." class="flex-1 px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white" />
-              <button type="button" onclick="searchPexelsClips()" class="px-4 py-2 rounded-xl bg-violet-600 text-xs font-bold text-white">🔍 Search</button>
+              <input id="stockQueryInput" type="text" placeholder="Pixabay Stock Clip ရှာရန် (e.g. city night, football)..." class="flex-1 px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white" />
+              <button type="button" onclick="searchStockClips()" class="px-4 py-2 rounded-xl bg-violet-600 text-xs font-bold text-white">🔍 Search</button>
             </div>
-            <div id="pexelsResults" class="grid grid-cols-2 gap-2.5"></div>
+            <div id="stockResults" class="grid grid-cols-2 gap-2.5"></div>
           </div>
 
           <div id="tabPanelTranscript" class="tab-panel hidden space-y-3">
@@ -100,9 +104,10 @@
 
           <div id="tabPanelBrief" class="tab-panel hidden space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 bg-obsidian/90 border border-white/10 rounded-xl p-2.5">
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
                 <input id="briefDateInput" type="date" onchange="fetchDailyBriefLive(true)" class="bg-panel border border-white/15 rounded-lg px-2 py-1 text-xs text-white" />
                 <button type="button" onclick="fetchDailyBriefLive(true)" class="px-2.5 py-1 rounded-lg bg-violet-600 text-xs font-bold">Update</button>
+                <button type="button" onclick="translateNewsToBurmese()" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-xs font-bold">🇲🇲 မြန်မာပြန်</button>
               </div>
               <span id="briefApiModeBadge" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/10">Ready</span>
             </div>
@@ -120,6 +125,125 @@
           <div class="flex justify-between items-center">
             <h2 class="text-sm sm:text-base font-bold text-white"><i class="fa-solid fa-wand-magic-sparkles text-violet-400 mr-1.5"></i> Step 2: Mode, Language & Voice</h2>
             <button type="button" onclick="toggleApiModal(true)" class="text-[11px] text-violet-300 underline">🔑 API Keys</button>
+          </div>
+
+          <!-- Keyless Movie & Series Lookup -->
+          <div class="bg-obsidian/80 border border-white/10 rounded-xl p-3 space-y-2">
+            <label class="text-[11px] text-emerald-300 font-semibold block">🎬 Movie / Series Lookup (API Key မလို — iTunes &amp; TVmaze)</label>
+            <div class="flex gap-2">
+              <input id="movieQueryInput" type="text" placeholder="English နာမည် (ဥပမာ - Inception, Squid Game)..." class="flex-1 px-3 py-1.5 rounded-lg bg-panel border border-white/15 text-xs text-white" />
+              <button type="button" onclick="fetchMovieLookup()" class="px-3 py-1.5 rounded-lg bg-violet-600 text-xs font-bold text-white">Search</button>
+            </div>
+            <div id="movieResultBox" class="hidden flex gap-3 items-start pt-2 border-t border-white/10">
+              <img id="moviePoster" class="w-12 h-16 rounded object-cover hidden" alt="Poster" />
+              <div class="text-[11px] space-y-1">
+                <div id="movieTitle" class="font-bold text-emerald-300"></div>
+                <div id="movieCast" class="text-gray-300 line-clamp-3"></div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="text-[11px] text-gray-400 block mb-1.5">1. Video ကို ဘယ်ပုံစံ Recap လုပ်မလဲ ရွေးပါ</label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button type="button" data-mode="story" onclick="selectRecapMode('story')" class="mode-btn p-2.5 rounded-xl border border-white/15 bg-obsidian text-left text-xs"><div class="font-bold">📖 Story Recap</div><div class="text-[10px] text-gray-400">ဇာတ်လမ်းအကျဉ်းပြန်ပြော</div></button>
+              <button type="button" data-mode="dubbing" onclick="selectRecapMode('dubbing')" class="mode-btn p-2.5 rounded-xl border border-white/15 bg-obsidian text-left text-xs"><div class="font-bold">🎙️ Dubbing Recap</div><div class="text-[10px] text-gray-400">အသံတစ်မျိုးတည်းဖြင့် Dub</div></button>
+              <button type="button" data-mode="character" onclick="selectRecapMode('character')" class="mode-btn p-2.5 rounded-xl border border-violet-500 bg-violet-600/25 text-left text-xs"><div class="font-bold text-violet-200">🎭 Real Character</div><div class="text-[10px] text-violet-300">ဇာတ်ကောင်အလိုက် Auto/Manual</div></button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-[11px] text-gray-400 block mb-1">2. မူရင်းဇာတ်ကား ဘာသာစကား</label>
+              <select id="sourceLangSelect" onchange="saveProjectDraft()" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white">
+                <option value="Chinese">🇨🇳 Chinese (တရုတ်)</option><option value="English">🇺🇸 English (အင်္ဂလိပ်)</option>
+                <option value="Japanese">🇯🇵 Japanese (ဂျပန်)</option><option value="Thai">🇹🇭 Thai (ထိုင်း)</option>
+                <option value="Korean">🇰🇷 Korean (ကိုရီးယား)</option><option value="Hindi">🇮🇳 Hindi (ဟိန္ဒီ)</option>
+                <option value="Auto Detect">🌐 Auto Detect</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] text-emerald-300 font-semibold block mb-1">3. ပြန်ထုတ်မည့် ဘာသာစကား (Script &amp; Voice)</label>
+              <select id="targetLangSelect" onchange="onTargetLangChange()" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-emerald-500/40 text-xs text-white">
+                <option value="my">🇲🇲 Myanmar (မြန်မာ)</option><option value="en">🇺🇸 English (အင်္ဂလိပ်)</option>
+                <option value="th">🇹🇭 Thai (ထိုင်း)</option><option value="zh">🇨🇳 Chinese (တရုတ်)</option>
+                <option value="ja">🇯🇵 Japanese (ဂျပန်)</option><option value="ko">🇰🇷 Korean (ကိုရီးယား)</option>
+                <option value="hi">🇮🇳 Hindi (ဟိန္ဒီ)</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="button" id="aiAnalyzeBtn" onclick="analyzeVideoToScript()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-xs font-bold text-white shadow-lg">
+            🎧 Video အသံနားထောင်ပြီး Script (Speaker 1, 2, 3) ထုတ်မယ်
+          </button>
+        </div>
+
+        <div class="bg-panel border border-white/10 rounded-2xl p-4 space-y-3 shadow-xl">
+          <div class="flex justify-between items-center">
+            <h3 class="text-sm font-bold text-white">📝 ထွက်လာသော Script <span class="text-[10px] text-emerald-400 font-normal">(Auto-Saved)</span></h3>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="autoSpreadClipTimes()" class="px-2.5 py-1 rounded-lg bg-violet-600/80 text-[11px] font-bold">Auto-Spread</button>
+              <button type="button" onclick="addScene()" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-[11px] font-bold">+ Scene</button>
+            </div>
+          </div>
+          <div id="scenesList" class="space-y-2.5"></div>
+        </div>
+
+        <div class="bg-panel border border-emerald-500/30 rounded-2xl p-4 space-y-3 shadow-xl">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <h3 class="text-sm font-bold text-white"><i class="fa-solid fa-microphone-lines text-emerald-400 mr-1.5"></i> Voice ရွေးချယ်ရန်</h3>
+            <div id="autoManualToggleBox" class="flex bg-obsidian rounded-lg p-0.5 border border-white/10 text-[11px]">
+              <button type="button" id="btnVoiceAuto" onclick="setCharacterVoiceMode('auto')" class="px-2.5 py-1 rounded-md bg-violet-600 text-white font-bold">🤖 Auto</button>
+              <button type="button" id="btnVoiceManual" onclick="setCharacterVoiceMode('manual')" class="px-2.5 py-1 rounded-md text-gray-300 font-bold">🎛️ Manual</button>
+            </div>
+          </div>
+          <div id="singleVoiceBox" class="hidden space-y-2">
+            <div class="flex gap-2">
+              <select id="singleVoiceSelect" class="flex-1 px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white"></select>
+              <button type="button" onclick="testSingleVoice()" class="px-3 py-2 rounded-xl bg-white/10 text-xs font-bold">🔊 Test</button>
+            </div>
+          </div>
+          <div id="speakerMapperBox" class="space-y-2"></div>
+          <button type="button" id="renderVoiceBtn" onclick="renderVoiceoverAudio()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+            🎙️ Voiceover Audio (.MP3) ထုတ်မယ် (Live Sync Ready)
+          </button>
+          <div id="voicePlayerBox" class="hidden space-y-2 pt-2 border-t border-white/10">
+            <audio id="dubbedAudioPlayer" controls class="w-full"></audio>
+            <a id="dlDubbedMp3" download="shwe_nandar_voiceover.mp3" class="inline-block text-xs text-emerald-300 underline font-bold">⬇ Voiceover MP3 Download ဆွဲမည်</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: Brand & BGM Mixer -->
+      <div id="stepPanel3" class="step-panel hidden space-y-4">
+        <div class="bg-panel border border-white/10 rounded-2xl p-4 space-y-3 shadow-xl">
+          <h2 class="text-sm font-bold text-white">🎵 Audio &amp; BGM Mixer (Live Preview တွင် တွဲနားထောင်ရန်)</h2>
+          <div class="grid grid-cols-3 gap-2 text-[11px]">
+            <div>Video Vol <span id="origVolLbl" class="text-violet-300">10%</span><input id="origVolSlider" type="range" min="0" max="100" value="10" oninput="syncMixerVolumes()" class="w-full" /></div>
+            <div>Voice Vol <span id="voiceVolLbl" class="text-emerald-300">100%</span><input id="voiceVolSlider" type="range" min="0" max="100" value="100" oninput="syncMixerVolumes()" class="w-full" /></div>
+            <div>BGM Vol <span id="bgmVolLbl" class="text-amber-300">25%</span><input id="bgmVolSlider" type="range" min="0" max="100" value="25" oninput="syncMixerVolumes()" class="w-full" /></div>
+          </div>
+          <div>
+            <label class="text-[11px] text-gray-400 block mb-1">နောက်ခံ BGM သီချင်းဖိုင် ထည့်ရန် (Optional MP3)</label>
+            <input id="bgmFileInput" type="file" accept="audio/*" onchange="loadBgmFile(event)" class="text-xs text-gray-300 w-full" />
+          </div>
+        </div>
+
+        <div class="bg-panel border border-white/10 rounded-2xl p-4 space-y-3 shadow-xl">
+          <h2 class="text-sm font-bold text-white">Brand Kit Presets</h2>
+          <div class="flex gap-2">
+            <input id="newBrandKitName" type="text" placeholder="Preset Name" class="flex-1 px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white" />
+            <button type="button" onclick="saveCurrentAsBrandKit()" class="px-4 py-2 rounded-xl bg-violet-600 text-xs font-bold">Save</button>
+          </div>
+          <div id="brandKitsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          <button type="button" onclick="downloadSrtFile()" class="px-4 py-2 rounded-xl bg-white/10 text-xs font-bold">Download .SRT</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Preview -->
+    <aside class="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
+      <div class="bg-panel border border- class="text-[11px] text-violet-300 underline">🔑 API Keys</button>
           </div>
 
           <div class="bg-obsidian/80 border border-white/10 rounded-xl p-3 space-y-2">
