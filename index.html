@@ -5,53 +5,47 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Shwe Nandar Eaint | Movie Recap Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+Myanmar:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: { extend: { fontFamily: { sans: ['Inter', 'Noto Sans Myanmar', 'sans-serif'], myanmar: ['Noto Sans Myanmar', 'Inter', 'sans-serif'] }, colors: { obsidian: '#0b0e14', panel: '#121826' } } }
-    };
+    tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'Noto Sans Myanmar', 'sans-serif'], myanmar: ['Noto Sans Myanmar', 'Inter', 'sans-serif'] }, colors: { obsidian: '#0b0e14', panel: '#121826' } } } };
   </script>
   <style>
-    body { background-color: #0b0e14; color: #f3f4f6; font-family: 'Inter', 'Noto Sans Myanmar', sans-serif; }
+    body { background: #0b0e14; color: #f3f4f6; font-family: 'Inter', 'Noto Sans Myanmar', sans-serif; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     input[type='range'] { accent-color: #8b5cf6; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
   <header class="sticky top-0 z-40 border-b border-white/10 bg-obsidian/95 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-emerald-400 flex items-center justify-center text-white"><i class="fa-solid fa-clapperboard"></i></div>
         <div>
           <h1 class="text-base sm:text-xl font-extrabold text-white leading-none">Shwe Nandar <span class="text-violet-400">Eaint</span></h1>
-          <p class="text-[11px] sm:text-xs text-gray-400 mt-0.5">Movie Recap Studio</p>
+          <p class="text-[11px] text-gray-400 mt-0.5">Movie Recap Studio</p>
         </div>
       </div>
-
-      <nav class="flex items-center bg-panel border border-white/10 rounded-xl p-1 gap-1 order-3 sm:order-2 w-full sm:w-auto">
+      <nav class="flex bg-panel border border-white/10 rounded-xl p-1 gap-1 order-3 sm:order-2 w-full sm:w-auto">
         <button type="button" data-step="1" onclick="switchStep(1)" class="step-tab flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold bg-violet-600 text-white">1 Source</button>
         <button type="button" data-step="2" onclick="switchStep(2)" class="step-tab flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-300">2 Script & Voice</button>
         <button type="button" data-step="3" onclick="switchStep(3)" class="step-tab flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-300">3 Brand & Audio</button>
       </nav>
-
       <div class="flex items-center gap-2 order-2 sm:order-3">
-        <button type="button" onclick="toggleApiModal(true)" class="bg-panel border border-violet-500/40 hover:bg-violet-600/20 rounded-xl px-2.5 py-1.5 text-xs font-bold text-violet-200 flex items-center gap-1.5">
-          <span>🔑 API Keys</span>
-          <span id="apiCountBadge" class="px-1.5 py-0.5 rounded bg-violet-600 text-[10px] text-white">0/3</span>
+        <button type="button" onclick="toggleApiModal(true)" class="bg-panel border border-violet-500/40 rounded-xl px-2.5 py-1.5 text-xs font-bold text-violet-200 flex items-center gap-1.5">
+          <span>🔑 Keys</span><span id="apiCountBadge" class="px-1.5 py-0.5 rounded bg-violet-600 text-[10px] text-white">0/3</span>
         </button>
-        <select id="headerBrandKitSelect" onchange="applyBrandKitById(this.value)" class="bg-panel border border-white/15 rounded-xl px-2 py-1.5 text-xs text-white max-w-[120px]"></select>
+        <select id="headerBrandKitSelect" onchange="applyBrandKitById(this.value)" class="bg-panel border border-white/15 rounded-xl px-2 py-1.5 text-xs text-white max-w-[115px]"></select>
       </div>
     </div>
   </header>
 
   <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-    <section class="lg:col-span-7 space-y-5">
+    <section class="lg:col-span-7 space-y-4">
       <!-- STEP 1 -->
       <div id="stepPanel1" class="step-panel space-y-4">
         <div class="bg-panel border border-white/10 rounded-2xl p-4 space-y-4 shadow-xl">
-          <h2 class="text-sm sm:text-base font-bold text-white"><i class="fa-solid fa-layer-group text-violet-400 mr-1.5"></i> Step 1: Source & Daily News</h2>
+          <h2 class="text-sm sm:text-base font-bold text-white"><i class="fa-solid fa-layer-group text-violet-400 mr-1.5"></i> Step 1: Source &amp; Daily News</h2>
           <div class="flex flex-wrap gap-1 bg-obsidian/80 p-1 rounded-xl border border-white/10">
             <button type="button" data-subtab="upload" onclick="switchSourceTab('upload')" class="source-tab flex-1 py-2 px-2 rounded-lg text-xs font-semibold bg-violet-600 text-white">Upload</button>
             <button type="button" data-subtab="link" onclick="switchSourceTab('link')" class="source-tab flex-1 py-2 px-2 rounded-lg text-xs font-semibold text-gray-300">Link Auto</button>
@@ -61,11 +55,11 @@
           </div>
 
           <div id="tabPanelUpload" class="tab-panel space-y-3">
-            <div class="relative flex flex-col items-center justify-center w-full border-2 border-dashed border-white/15 hover:border-violet-400/60 rounded-2xl p-6 bg-obsidian/60 text-center overflow-hidden">
+            <div class="relative flex flex-col items-center justify-center w-full border-2 border-dashed border-white/15 rounded-2xl p-6 bg-obsidian/60 text-center overflow-hidden">
               <input id="localVideoInput" type="file" accept="video/*,.mp4,.mov,.mkv,.webm,.3gp" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onchange="handleLocalVideoUpload(event)" />
               <div class="w-12 h-12 rounded-2xl bg-violet-500/15 text-violet-300 flex items-center justify-center text-xl mb-2 pointer-events-none"><i class="fa-solid fa-film"></i></div>
               <span class="text-sm font-semibold text-white pointer-events-none">ဖုန်းထဲမှ Video ရွေးချယ်တင်ရန်</span>
-              <span class="text-xs text-gray-400 mt-1 font-myanmar pointer-events-none">MP4, MOV, MKV, WebM (15 မိနစ်အောက် Short Drama များ ပိုမြန်ပါသည်)</span>
+              <span class="text-xs text-gray-400 mt-1 font-myanmar pointer-events-none">MP4, MOV, MKV, WebM ဖိုင်များ တိုက်ရိုက်တင်နိုင်ပါသည်။</span>
             </div>
             <div id="uploadedFileInfo" class="hidden rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-3 py-2 text-xs text-emerald-300 flex justify-between">
               <span id="uploadedFileName" class="truncate font-mono"></span>
@@ -78,10 +72,8 @@
               <input id="sourceLinkInput" type="url" placeholder="Bilibili / RedNote / YouTube / TikTok Link..." class="flex-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-white" />
               <button type="button" onclick="handleLinkFetch()" class="px-4 py-2.5 rounded-xl bg-violet-600 text-xs font-bold text-white shrink-0">⬇ Auto Download</button>
             </div>
-            <button type="button" onclick="document.getElementById('cookiesBox').classList.toggle('hidden')" class="text-[11px] text-gray-400 underline">+ Cookies ထည့်ရန် (RedNote/Bilibili Block ခံရပါက)</button>
-            <div id="cookiesBox" class="hidden">
-              <textarea id="cookiesInput" rows="2" placeholder="cookies.txt စာသား (Optional)..." class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-[11px] font-mono text-white"></textarea>
-            </div>
+            <button type="button" onclick="document.getElementById('cookiesBox').classList.toggle('hidden')" class="text-[11px] text-gray-400 underline">+ Cookies ထည့်ရန် (Optional)</button>
+            <div id="cookiesBox" class="hidden"><textarea id="cookiesInput" rows="2" placeholder="cookies.txt စာသား..." class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-[11px] font-mono text-white"></textarea></div>
             <div id="linkFetchStatus" class="hidden rounded-xl bg-obsidian/90 border border-white/10 p-3 space-y-2 text-xs">
               <div class="flex justify-between"><span id="linkFetchMessage">Downloading...</span><span id="linkFetchPercent" class="font-mono text-violet-300">0%</span></div>
               <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden"><div id="linkFetchBar" class="h-full w-0 bg-gradient-to-r from-violet-500 to-emerald-400"></div></div>
@@ -91,14 +83,14 @@
 
           <div id="tabPanelStock" class="tab-panel hidden space-y-3">
             <div class="flex gap-2">
-              <input id="stockQueryInput" type="text" placeholder="Pixabay Stock Clip ရှာရန် (e.g. city night, football)..." class="flex-1 px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white" />
+              <input id="stockQueryInput" type="text" placeholder="Pixabay Video ရှာရန် (e.g. city night, football)..." class="flex-1 px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white" />
               <button type="button" onclick="searchStockClips()" class="px-4 py-2 rounded-xl bg-violet-600 text-xs font-bold text-white">🔍 Search</button>
             </div>
             <div id="stockResults" class="grid grid-cols-2 gap-2.5"></div>
           </div>
 
           <div id="tabPanelTranscript" class="tab-panel hidden space-y-3">
-            <textarea id="transcriptInput" rows="4" placeholder="Subtitle / Transcript စာသား Paste လုပ်ပါ..." class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-white font-myanmar"></textarea>
+            <textarea id="transcriptInput" rows="4" placeholder="Subtitle / Transcript စာသား Paste လုပ်ပါ..." oninput="saveProjectDraft()" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-white font-myanmar"></textarea>
             <button type="button" onclick="switchStep(2)" class="px-4 py-2 rounded-xl bg-violet-600 text-xs font-bold text-white">Next: Step 2 ➔</button>
           </div>
 
@@ -112,10 +104,127 @@
               <span id="briefApiModeBadge" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/10">Ready</span>
             </div>
             <div id="briefCategoryPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
-            <div id="briefCardsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[380px] overflow-y-auto"></div>
+            <div id="briefCardsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[360px] overflow-y-auto"></div>
           </div>
 
-          <button type="button" onclick="switchStep(2)" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">Next: Step 2 (Recap Mode & Language) ➔</button>
+          <button type="button" onclick="switchStep(2)" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">Next: Step 2 (Recap Mode &amp; Language) ➔</button>
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div id="stepPanel2" class="step-panel hidden space-y-4">
+        <div class="bg-panel border border-violet-500/30 rounded-2xl p-4 space-y-3.5 shadow-xl">
+          <div class="flex justify-between items-center">
+            <h2 class="text-sm sm:text-base font-bold text-white"><i class="fa-solid fa-wand-magic-sparkles text-violet-400 mr-1.5"></i> Step 2: Mode, Language &amp; Voice</h2>
+            <button type="button" onclick="toggleApiModal(true)" class="text-[11px] text-violet-300 underline">🔑 Keys</button>
+          </div>
+
+          <div class="bg-obsidian/80 border border-white/10 rounded-xl p-3 space-y-2">
+            <label class="text-[11px] text-emerald-300 font-semibold block">🎬 Movie / Series Lookup (Key မလို — iTunes &amp; TVmaze)</label>
+            <div class="flex gap-2">
+              <input id="movieQueryInput" type="text" placeholder="English နာမည် (ဥပမာ - Inception, Squid Game)..." class="flex-1 px-3 py-1.5 rounded-lg bg-panel border border-white/15 text-xs text-white" />
+              <button type="button" onclick="fetchMovieLookup()" class="px-3 py-1.5 rounded-lg bg-violet-600 text-xs font-bold text-white">Search</button>
+            </div>
+            <div id="movieResultBox" class="hidden flex gap-3 items-start pt-2 border-t border-white/10">
+              <img id="moviePoster" class="w-12 h-16 rounded object-cover hidden" alt="Poster" />
+              <div class="text-[11px] space-y-1"><div id="movieTitle" class="font-bold text-emerald-300"></div><div id="movieCast" class="text-gray-300"></div></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button type="button" data-mode="story" onclick="selectRecapMode('story')" class="mode-btn p-2.5 rounded-xl border border-white/15 bg-obsidian text-left text-xs"><div class="font-bold">📖 Story Recap</div><div class="text-[10px] text-gray-400">ဇာတ်လမ်းအကျဉ်းပြန်ပြော</div></button>
+            <button type="button" data-mode="dubbing" onclick="selectRecapMode('dubbing')" class="mode-btn p-2.5 rounded-xl border border-white/15 bg-obsidian text-left text-xs"><div class="font-bold">🎙️ Dubbing Recap</div><div class="text-[10px] text-gray-400">အသံတစ်မျိုးတည်း Dub</div></button>
+            <button type="button" data-mode="character" onclick="selectRecapMode('character')" class="mode-btn p-2.5 rounded-xl border border-violet-500 bg-violet-600/25 text-left text-xs"><div class="font-bold text-violet-200">🎭 Real Character</div><div class="text-[10px] text-violet-300">Auto / Manual ခွဲပြော</div></button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-[11px] text-gray-400 block mb-1">မူရင်းဇာတ်ကား ဘာသာစကား</label>
+              <select id="sourceLangSelect" onchange="saveProjectDraft()" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white">
+                <option value="Chinese">🇨🇳 Chinese</option><option value="English">🇺🇸 English</option><option value="Japanese">🇯🇵 Japanese</option>
+                <option value="Thai">🇹🇭 Thai</option><option value="Korean">🇰🇷 Korean</option><option value="Hindi">🇮🇳 Hindi</option><option value="Auto Detect">🌐 Auto</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] text-emerald-300 font-semibold block mb-1">ပြန်ထုတ်မည့် ဘာသာစကား</label>
+              <select id="targetLangSelect" onchange="saveProjectDraft()" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-emerald-500/40 text-xs text-white">
+                <option value="my">🇲🇲 Myanmar</option><option value="en">🇺🇸 English</option><option value="th">🇹🇭 Thai</option>
+                <option value="zh">🇨🇳 Chinese</option><option value="ja">🇯🇵 Japanese</option><option value="ko">🇰🇷 Korean</option><option value="hi">🇮🇳 Hindi</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="button" id="aiAnalyzeBtn" onclick="analyzeVideoToScript()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-xs font-bold text-white shadow-lg">
+            🎧 Video အသံနားထောင်ပြီး Script (Speaker 1, 2, 3) ထုတ်မယ်
+          </button>
+        </div>
+
+        <div class="bg-panel border border-white/10 rounded-2xl p-4 space-y-3 shadow-xl">
+          <div class="flex justify-between items-center">
+            <h3 class="text-sm font-bold text-white">📝 Script <span class="text-[10px] text-emerald-400">(Auto-Saved)</span></h3>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="autoSpreadClipTimes()" class="px-2.5 py-1 rounded-lg bg-violet-600/80 text-[11px] font-bold">Auto-Spread</button>
+              <button type="button" onclick="addScene()" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-[11px] font-bold">+ Scene</button>
+            </div>
+          </div>
+          <div id="scenesList" class="space-y-2.5"></div>
+        </div>
+
+        <div class="bg-panel border border-emerald-500/30 rounded-2xl p-4 space-y-3 shadow-xl">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <h3 class="text-sm font-bold text-white"><i class="fa-solid fa-microphone-lines text-emerald-400 mr-1.5"></i> Voice ရွေးချယ်ရန်</h3>
+            <div id="autoManualToggleBox" class="flex bg-obsidian rounded-lg p-0.5 border border-white/10 text-[11px]">
+              <button type="button" id="btnVoiceAuto" onclick="setCharacterVoiceMode('auto')" class="px-2.5 py-1 rounded-md bg-violet-600 text-white font-bold">🤖 Auto</button>
+              <button type="button" id="btnVoiceManual" onclick="setCharacterVoiceMode('manual')" class="px-2.5 py-1 rounded-md text-gray-300 font-bold">🎛️ Manual</button>
+            </div>
+          </div>
+          <div id="singleVoiceBox" class="hidden flex gap-2">
+            <select id="singleVoiceSelect" class="flex-1 px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white"></select>
+            <button type="button" onclick="testVoiceProfile(document.getElementById('singleVoiceSelect').value)" class="px-3 py-2 rounded-xl bg-white/10 text-xs font-bold">🔊 Test</button>
+          </div>
+          <div id="speakerMapperBox" class="space-y-2"></div>
+          <button type="button" id="renderVoiceBtn" onclick="renderVoiceoverAudio()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">🎙️ Voiceover Audio (.MP3) ထုတ်မယ်</button>
+          <div id="voicePlayerBox" class="hidden space-y-2 pt-2 border-t border-white/10">
+            <audio id="dubbedAudioPlayer" controls class="w-full"></audio>
+            <a id="dlDubbedMp3" download="shwe_nandar_voiceover.mp3" class="inline-block text-xs text-emerald-300 underline font-bold">⬇ Voiceover MP3 Download ဆွဲမည်</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div id="stepPanel3" class="step-panel hidden space-y-4">
+        <div class="bg-panel border border-white/10 rounded-2xl p-4 space-y-3 shadow-xl">
+          <h2 class="text-sm font-bold text-white">🎵 Audio &amp; BGM Mixer</h2>
+          <div class="grid grid-cols-3 gap-2 text-[11px]">
+            <div>Video <span id="origVolLbl" class="text-violet-300">10%</span><input id="origVolSlider" type="range" min="0" max="100" value="10" oninput="syncMixerVolumes()" class="w-full" /></div>
+            <div>Voice <span id="voiceVolLbl" class="text-emerald-300">100%</span><input id="voiceVolSlider" type="range" min="0" max="100" value="100" oninput="syncMixerVolumes()" class="w-full" /></div>
+            <div>BGM <span id="bgmVolLbl" class="text-amber-300">25%</span><input id="bgmVolSlider" type="range" min="0" max="100" value="25" oninput="syncMixerVolumes()" class="w-full" /></div>
+          </div>
+          <input id="bgmFileInput" type="file" accept="audio/*" onchange="loadBgmFile(event)" class="text-xs text-gray-300 w-full" />
+        </div>
+        <div class="bg-panel border border-white/10 rounded-2xl p-4 space-y-3 shadow-xl">
+          <h2 class="text-sm font-bold text-white">Brand Kit Presets</h2>
+          <div class="flex gap-2">
+            <input id="newBrandKitName" type="text" placeholder="Preset Name" class="flex-1 px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white" />
+            <button type="button" onclick="saveCurrentAsBrandKit()" class="px-4 py-2 rounded-xl bg-violet-600 text-xs font-bold">Save</button>
+          </div>
+          <div id="brandKitsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          <button type="button" onclick="downloadSrtFile()" class="px-4 py-2 rounded-xl bg-white/10 text-xs font-bold">Download .SRT</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Preview -->
+    <aside class="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
+      <div class="bg-panel border border-white/10 rounded-2xl p-4 space-y-3 shadow-xl">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Live Video Preview</h3>
+          <span id="previewRatioBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-white/10">16:9</span>
+        </div>
+        <div id="previewFrame" class="relative w-full aspect-video rounded-xl overflow-hidden bg-black border border-white/15 flex items-center justify-center">
+          <video id="previewVideo" class="w-full h-full object-cover hidden" controls playsinline></video>
+          <div id="previewPlaceholder" class="text-center p-4"><i class="fa-solid fa-clapperboard text-3xl text-violet-400 mb-2"></i><p class="text-xs text-gray-300">No Video Selected</p></div>
+          <div id="bottomBlurOverlay" class="pointer-events-none hidden absolute bottom-0 inset-x-0 h-16 bautton" onclick="switchStep(2)" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">Next: Step 2 (Recap Mode & Language) ➔</button>
         </div>
       </div>
 
