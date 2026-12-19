@@ -73,6 +73,7 @@ def resolve_tts(target_lang: str, profile: str):
 
 class LinkRequest(BaseModel):
     url: str
+    cookies_text: str = ""
 
 
 class BriefDownloadRequest(BaseModel):
@@ -80,6 +81,12 @@ class BriefDownloadRequest(BaseModel):
     hook: str = ""
     source: str = ""
     url: str = ""
+
+
+class TranslateNewsRequest(BaseModel):
+    titles: list[str]
+    gemini_api_key: str = ""
+    groq_api_key: str = ""
 
 
 class TtsSampleRequest(BaseModel):
@@ -157,7 +164,7 @@ def fetch_rss_news(date_str: str, category: str, limit: int = 20):
     return items
 
 
-def run_ytdlp(url: str, job_id: str):
+def run_ytdlp(url: str, job_id: str, cookie_file: str = ""):
     has_ffmpeg = shutil.which("ffmpeg") is not None
     ydl_opts = {
         "outtmpl": os.path.join(DOWNLOAD_DIR, f"{job_id}.%(ext)s"),
@@ -171,6 +178,9 @@ def run_ytdlp(url: str, job_id: str):
     }
     if has_ffmpeg:
         ydl_opts["merge_output_format"] = "mp4"
+    if cookie_file and os.path.exists(cookie_file):
+        ydl_opts["cookiefile"] = cookie_file
+
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(url, download=True)
         return {"title": info.get("title", "Video"), "extractor": info.get("extractor_key", "Video")}
@@ -186,61 +196,88 @@ def config_status():
     return {
         "gemini": bool(os.environ.get("GEMINI_API_KEY")),
         "groq": bool(os.environ.get("GROQ_API_KEY")),
-        "tmdb": bool(os.environ.get("TMDB_API_KEY")),
-        "pexels": bool(os.environ.get("PEXELS_API_KEY")),
+        "pixabay": bool(os.environ.get("PIXABAY_API_KEY")),
     }
 
 
-@app.get("/api/tmdb-movie")
-async def tmdb_lookup(query: str, api_key: str = ""):
-    key = api_key.strip() or os.environ.get("TMDB_API_KEY", "")
-    if not key:
-        raise HTTPException(status_code=400, detail="TMDB API Key ထည့်ပါ")
-
-    headers = {"Authorization": f"Bearer {key}"} if len(key) > 45 else {}
-    params = {"query": query} if len(key) > 45 else {"api_key": key, "query": query}
+# Keyless Movie & Series Lookup (Apple iTunes + TVmaze — API Key မလိုပါ!)
+@app.get("/api/movie-lookup")
+async def movie_lookup(query: str):
+    q = query.strip()
+    if not q:
+        raise HTTPException(status_code=400, detail="ရုပ်ရှင်/စီးရီး နာမည် ထည့်ပါ")
 
     async with httpx.AsyncClient(timeout=10) as hc:
-        res = await hc.get("https://api.themoviedb.org/3/search/movie", headers=headers, params=params)
-        if res.status_code != 200:
-            raise HTTPException(status_code=res.status_code, detail="TMDB ရှာဖွေမှု မအောင်မြင်ပါ")
-        results = res.json().get("results", [])
-        if not results:
-            raise HTTPException(status_code=404, detail="ရုပ်ရှင် ရှာမတွေ့ပါ")
-        movie = results[0]
-        mid = movie["id"]
-        c_params = {} if len(key) > 45 else {"api_key": key}
-        c_res = await hc.get(f"https://api.themoviedb.org/3/movie/{mid}/credits", headers=headers, params=c_params)
-        cast = []
-        if c_res.status_code == 200:
-            for c in c_res.json().get("cast", [])[:6]:
-                cast.append({"actor": c.get("name"), "character": c.get("character"), "gender": c.get("gender")})
+        it_task = hc.get("https://itunes.apple.com/search", params={"term": q, "entity": "movie", "limit": 2})
+        tv_task = hc.get("https://api.tvmaze.com/search/shows", params={"q": q})
+        it_res, tv_res = await asyncio.gather(it_task, tv_task, return_exceptions=True)
 
-    poster = f"https://image.tmdb.org/t/p/w500{movie['poster_path']}" if movie.get("poster_path") else ""
-    return {
-        "title": movie.get("title"),
-        "year": (movie.get("release_date") or "")[:4],
-        "overview": movie.get("overview", ""),
-        "poster_url": poster,
-        "cast": cast,
-    }
+        # 1. Apple iTunes Movie မှ တွေ့ရှိပါက
+        if not isinstance(it_res, Exception) and it_res.status_code == 200:
+            movies = it_res.json().get("results", [])
+            if movies:
+                m = movies[0]
+                poster = (m.get("artworkUrl100") or "").replace("100x100bb", "400x400bb")
+                return {
+                    "title": m.get("trackName", q),
+                    "year": (m.get("releaseDate") or "")[:4],
+                    "overview": m.get("longDescription") or m.get("shortDescription") or "",
+                    "poster_url": poster,
+                    "cast": [{"actor": m.get("artistName", "Director"), "character": "Director"}],
+                    "source": "Apple iTunes (Free)",
+                }
+
+        # 2. TVmaze Series/Drama/Anime မှ တွေ့ရှိပါက Cast ပါ ဆွဲယူခြင်း
+        if not isinstance(tv_res, Exception) and tv_res.status_code == 200:
+            shows = tv_res.json()
+            if shows:
+                show = shows[0]["show"]
+                sid = show["id"]
+                cast_list = []
+                try:
+                    c_res = await hc.get(f"https://api.tvmaze.com/shows/{sid}/cast")
+                    if c_res.status_code == 200:
+                        for c in c_res.json()[:6]:
+                            cast_list.append({
+                                "actor": c.get("person", {}).get("name", ""),
+                                "character": c.get("character", {}).get("name", ""),
+                            })
+                except Exception:
+                    pass
+                summary = re.sub(r"<[^>]+>", "", show.get("summary") or "")
+                return {
+                    "title": show.get("name", q),
+                    "year": (show.get("premiered") or "")[:4],
+                    "overview": summary,
+                    "poster_url": (show.get("image") or {}).get("medium", ""),
+                    "cast": cast_list,
+                    "source": "TVmaze (Free)",
+                }
+
+    raise HTTPException(status_code=404, detail="ရုပ်ရှင်/စီးရီး ရှာမတွေ့ပါ (English နာမည်ဖြင့် စမ်းကြည့်ပါ)")
 
 
-@app.get("/api/pexels-video")
-async def pexels_search(query: str, api_key: str = ""):
-    key = api_key.strip() or os.environ.get("PEXELS_API_KEY", "")
+# Pixabay Stock Video Search (Pexels အစား)
+@app.get("/api/stock-video")
+async def pixabay_search(query: str, api_key: str = ""):
+    key = api_key.strip() or os.environ.get("PIXABAY_API_KEY", "")
     if not key:
-        raise HTTPException(status_code=400, detail="Pexels API Key ထည့်ပါ")
+        raise HTTPException(status_code=400, detail="Pixabay API Key ထည့်ပါ")
     async with httpx.AsyncClient(timeout=10) as hc:
-        res = await hc.get("https://api.pexels.com/videos/search", headers={"Authorization": key}, params={"query": query, "per_page": 4, "orientation": "landscape"})
+        res = await hc.get("https://pixabay.com/api/videos/", params={"key": key, "q": query, "per_page": 6})
         if res.status_code != 200:
-            raise HTTPException(status_code=res.status_code, detail="Pexels ရှာဖွေမှု မအောင်မြင်ပါ")
+            raise HTTPException(status_code=res.status_code, detail="Pixabay Key မှားနေသည် သို့မဟုတ် ရှာမရပါ")
         clips = []
-        for v in res.json().get("videos", []):
-            mp4s = [f for f in v.get("video_files", []) if f.get("file_type") == "video/mp4"]
-            best = sorted(mp4s, key=lambda x: abs((x.get("width") or 0) - 1280))[0] if mp4s else None
-            if best:
-                clips.append({"id": v["id"], "duration": v.get("duration", 10), "image": v.get("image"), "video_url": best["link"]})
+        for v in res.json().get("hits", []):
+            vids = v.get("videos", {})
+            chosen = vids.get("medium") or vids.get("small") or vids.get("tiny") or {}
+            if chosen.get("url"):
+                clips.append({
+                    "id": v["id"],
+                    "duration": v.get("duration", 10),
+                    "image": chosen.get("thumbnail") or vids.get("small", {}).get("thumbnail") or "",
+                    "video_url": chosen["url"],
+                })
         return {"clips": clips}
 
 
@@ -252,8 +289,175 @@ async def get_daily_brief(date: str = Query(default=datetime.utcnow().strftime("
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.post("/api/translate-news")
+async def translate_news(req: TranslateNewsRequest):
+    g_key = req.gemini_api_key.strip() or os.environ.get("GEMINI_API_KEY", "")
+    q_key = req.groq_api_key.strip() or os.environ.get("GROQ_API_KEY", "")
+    if not g_key and not q_key:
+        raise HTTPException(status_code=400, detail="ဘာသာပြန်ရန် Gemini သို့မဟုတ် Groq Key ထည့်ပါ")
+
+    numbered = "\n".join([f"{i+1}. {t}" for i, t in enumerate(req.titles[:16])])
+    prompt = f"Translate these news headlines into clear, natural Myanmar (Burmese Unicode). Return JSON {{\"translations\": [\"...\"]}} with exact same count ({len(req.titles[:16])}):\n{numbered}"
+
+    if g_key:
+        try:
+            client = genai.Client(api_key=g_key)
+            res = client.models.generate_content(
+                model="gemini-4-hydrogen", contents=prompt,
+                config=types.GenerateContentConfig(response_mime_type="application/json"),
+            )
+            return json.loads(res.text)
+        except Exception:
+            if not q_key:
+                raise HTTPException(status_code=500, detail="Gemini ဘာသာပြန် မအောင်မြင်ပါ")
+
+    async with httpx.AsyncClient(timeout=30) as hc:
+        res = await hc.post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            headers={"Authorization": f"Bearer {q_key}", "Content-Type": "application/json"},
+            json={"model": "openai/gpt-oss-120b", "response_format": {"type": "json_object"}, "messages": [{"role": "user", "content": prompt}]},
+        )
+        return json.loads(res.json()["choices"][0]["message"]["content"])
+
+
 @app.post("/api/brief/download")
 async def download_brief_pack(req: BriefDownloadRequest):
+    job_id = str(uuid.uuid4())[:8]
+    has_mm = bool(re.search(r"[\u1000-\u109F]", req.title + req.hook))
+    voice = "my-MM-ThihaNeural" if has_mm else "en-US-GuyNeural"
+    mp3_path = os.path.join(DOWNLOAD_DIR, f"{job_id}_voice.mp3")
+    txt_path = os.path.join(DOWNLOAD_DIR, f"{job_id}_script.txt")
+    zip_name = f"{job_id}_news_pack.zip"
+    await edge_tts.Communicate(f"{req.title}. {req.hook}", voice=voice).save(mp3_path)
+    with open(txt_path, "w", encoding="utf-8") as tf:
+        tf.write(f"{req.title}\n\n{req.hook}\n\nSource: {req.source}\n{req.url}")
+    with zipfile.ZipFile(os.path.join(DOWNLOAD_DIR, zip_name), "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.write(mp3_path, arcname="news_voiceover.mp3")
+        zf.write(txt_path, arcname="news_script.txt")
+    return {"zip_url": f"/downloads/{zip_name}"}
+
+
+@app.post("/api/download-link")
+async def download_link(req: LinkRequest):
+    if not req.url.strip():
+        raise HTTPException(status_code=400, detail="URL ထည့်ပါ")
+    job_id = str(uuid.uuid4())[:8]
+    cookie_path = ""
+    if req.cookies_text.strip():
+        cookie_path = os.path.join(UPLOAD_DIR, f"{job_id}_cookies.txt")
+        with open(cookie_path, "w", encoding="utf-8") as cf:
+            cf.write(req.cookies_text.strip())
+    try:
+        meta = await asyncio.to_thread(run_ytdlp, req.url.strip(), job_id, cookie_path)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Download မအောင်မြင်ပါ: {str(e)}")
+    finally:
+        if cookie_path and os.path.exists(cookie_path):
+            os.remove(cookie_path)
+
+    video_file = next((os.path.basename(os.path.join(DOWNLOAD_DIR, f"{job_id}.{ext}")) for ext in ["mp4", "webm", "mkv", "mov"] if os.path.exists(os.path.join(DOWNLOAD_DIR, f"{job_id}.{ext}"))), None)
+    if not video_file:
+        raise HTTPException(status_code=500, detail="Video ဖိုင် ရှာမတွေ့ပါ")
+
+    sub_text = ""
+    subs = glob.glob(os.path.join(DOWNLOAD_DIR, f"{job_id}*.srt")) + glob.glob(os.path.join(DOWNLOAD_DIR, f"{job_id}*.vtt"))
+    if subs:
+        with open(subs[0], "r", encoding="utf-8", errors="ignore") as sf:
+            sub_text = sf.read()[:30000]
+    return {"title": meta["title"], "platform": meta["extractor"], "video_url": f"/downloads/{video_file}", "subtitle_text": sub_text}
+
+
+async def groq_transcribe(audio_path: str, groq_key: str) -> str:
+    async with httpx.AsyncClient(timeout=60) as hc:
+        with open(audio_path, "rb") as f:
+            res = await hc.post(
+                "https://api.groq.com/openai/v1/audio/transcriptions",
+                headers={"Authorization": f"Bearer {groq_key}"},
+                files={"file": (os.path.basename(audio_path), f, "audio/mpeg")},
+                data={"model": "whisper-large-v3-turbo", "response_format": "verbose_json"},
+            )
+        if res.status_code != 200:
+            return ""
+        segs = res.json().get("segments", [])
+        return "\n".join([f"[{int(s['start'])}s-{int(s['end'])}s] {s['text'].strip()}" for s in segs[:80]])
+
+
+async def groq_generate_json(prompt: str, groq_key: str) -> dict:
+    async with httpx.AsyncClient(timeout=45) as hc:
+        res = await hc.post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
+            json={
+                "model": "openai/gpt-oss-120b",
+                "response_format": {"type": "json_object"},
+                "messages": [
+                    {"role": "system", "content": "Return valid JSON with keys 'speakers' (list of speaker_id, role_desc, auto_profile) and 'scenes' (list of speaker, videoStartSec, durationSec, original_line, text). auto_profile must be one of: male_normal, male_deep, male_young, female_normal, female_young, female_mature, child_high."},
+                    {"role": "user", "content": prompt},
+                ],
+            },
+        )
+        if res.status_code != 200:
+            raise HTTPException(status_code=res.status_code, detail=f"Groq Error: {res.text}")
+        return json.loads(res.json()["choices"][0]["message"]["content"])
+
+
+@app.post("/api/analyze-video")
+async def analyze_video(
+    gemini_api_key: str = Form(""),
+    groq_api_key: str = Form(""),
+    recap_mode: str = Form("character"),
+    source_lang: str = Form("Auto Detect"),
+    target_lang: str = Form("my"),
+    model: str = Form("gemini-4-hydrogen"),
+    scene_count: int = Form(6),
+    server_video_path: str = Form(""),
+    transcript_hint: str = Form(""),
+    movie_context: str = Form(""),
+    file: UploadFile | None = File(None),
+):
+    g_key = gemini_api_key.strip() or os.environ.get("GEMINI_API_KEY", "")
+    q_key = groq_api_key.strip() or os.environ.get("GROQ_API_KEY", "")
+    if not g_key and not q_key:
+        raise HTTPException(status_code=400, detail="API Keys ထဲတွင် Gemini သို့မဟုတ် Groq Key ထည့်ပါ")
+
+    job_id = str(uuid.uuid4())[:8]
+    local_video = None
+    temp_audio = None
+    uploaded_gemini = None
+    out_lang_name = TARGET_LANGS.get(target_lang, TARGET_LANGS["my"])["name"]
+
+    try:
+        if file and file.filename:
+            local_video = os.path.join(UPLOAD_DIR, f"{job_id}{os.path.splitext(file.filename)[1] or '.mp4'}")
+            with open(local_video, "wb") as out:
+                shutil.copyfileobj(file.file, out)
+        elif server_video_path:
+            candidate = os.path.join(DOWNLOAD_DIR, os.path.basename(server_video_path))
+            if os.path.exists(candidate):
+                local_video = candidate
+
+        audio_target = None
+        if local_video and os.path.exists(local_video):
+            audio_target = local_video
+            if shutil.which("ffmpeg"):
+                temp_audio = os.path.join(UPLOAD_DIR, f"{job_id}_listen.mp3")
+                subprocess.run(["ffmpeg", "-y", "-i", local_video, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "32k", temp_audio], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                if os.path.exists(temp_audio) and os.path.getsize(temp_audio) > 500:
+                    audio_target = temp_audio
+
+        whisper_text = ""
+        if audio_target and q_key and os.path.getsize(audio_target) < 25 * 1024 * 1024:
+            whisper_text = await groq_transcribe(audio_target, q_key)
+
+        mode_instruction = {
+            "story": f"Create a Story Recap narrated by a single 'Narrator' telling the story in engaging {out_lang_name}.",
+            "dubbing": f"Translate dialogues into natural spoken {out_lang_name} labelled as Speaker 1, Speaker 2, Speaker 3.",
+            "character": f"Identify distinct characters as Speaker 1, Speaker 2, Speaker 3, match each speaker's gender/age to auto_profile, and translate dialogues into natural spoken {out_lang_name}.",
+        }.get(recap_mode, f"Identify speakers and translate into {out_lang_name}.")
+
+        prompt = f"""
+        Original video speech language: {source_lang}.
+        Output script target languageloadRequest):
     job_id = str(uuid.uuid4())[:8]
     has_mm = bool(re.search(r"[\u1000-\u109F]", req.title + req.hook))
     voice = "my-MM-ThihaNeural" if has_mm else "en-US-GuyNeural"
