@@ -26,6 +26,7 @@ from pydantic import BaseModel
 app = FastAPI(title="Shwe Nandar Eaint | Movie Recap Studio")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
+NL = chr(10)
 DOWNLOAD_DIR = "downloads"
 UPLOAD_DIR = "uploads"
 os.makedirs(DOWNLOAD_DIR, exist_ok=True)
@@ -292,8 +293,9 @@ async def translate_news(req: TranslateNewsRequest):
     if not g_key and not q_key:
         raise HTTPException(status_code=400, detail="ဘာသာပြန်ရန် Gemini သို့မဟုတ် Groq Key ထည့်ပါ")
 
-    numbered = "\n".join([f"{i+1}. {t}" for i, t in enumerate(req.titles[:16])])
-    prompt = f"Translate these news headlines into clear, natural Myanmar (Burmese Unicode). Return JSON {{\"translations\": [\"...\"]}} with exact same count ({len(req.titles[:16])}):\n{numbered}"
+    numbered = NL.join([f"{i+1}. {t}" for i, t in enumerate(req.titles[:16])])
+    count = len(req.titles[:16])
+    prompt = f"Translate these news headlines into clear, natural Myanmar (Burmese Unicode). Return JSON with key 'translations' list of {count} strings:" + NL + numbered
 
     if g_key:
         try:
@@ -326,7 +328,7 @@ async def download_brief_pack(req: BriefDownloadRequest):
     zip_name = f"{job_id}_news_pack.zip"
     await edge_tts.Communicate(f"{req.title}. {req.hook}", voice=voice).save(mp3_path)
     with open(txt_path, "w", encoding="utf-8") as tf:
-        tf.write(f"{req.title}\n\n{req.hook}\n\nSource: {req.source}\n{req.url}")
+        tf.write(f"{req.title}{NL}{NL}{req.hook}{NL}{NL}Source: {req.source}{NL}{req.url}")
     with zipfile.ZipFile(os.path.join(DOWNLOAD_DIR, zip_name), "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(mp3_path, arcname="news_voiceover.mp3")
         zf.write(txt_path, arcname="news_script.txt")
@@ -375,7 +377,7 @@ async def groq_transcribe(audio_path: str, groq_key: str) -> str:
         if res.status_code != 200:
             return ""
         segs = res.json().get("segments", [])
-        return "\n".join([f"[{int(s['start'])}s-{int(s['end'])}s] {s['text'].strip()}" for s in segs[:80]])
+        return NL.join([f"[{int(s['start'])}s-{int(s['end'])}s] {s['text'].strip()}" for s in segs[:80]])
 
 
 async def groq_generate_json(prompt: str, groq_key: str) -> dict:
@@ -451,9 +453,112 @@ async def analyze_video(
             "character": f"Identify distinct characters as Speaker 1, Speaker 2, Speaker 3, match each speaker's gender/age to auto_profile, and translate dialogues into natural spoken {out_lang_name}.",
         }.get(recap_mode, f"Identify speakers and translate into {out_lang_name}.")
 
-        prompt = (
-            f"Original video speech language: {source_lang}.\n"
-            f"Output script target language: {out_lang_name}.\n"
-            f"Task: {mode_instruction}\n"
-            f"Output {scene_count} chronological scenes with videoStartSec, durationSec (4-6), speaker, original_line, and natural spoken text strictly in {out_lang_name}.\n"
-            +(f"
+        parts = [
+            f"Original video speech language: {source_lang}.",
+            f"Output script target language: {out_lang_name}.",
+            f"Task: {mode_instruction}",
+            f"Output {scene_count} chronological scenes with videoStartSec, durationSec (4-6), speaker, original_line, and natural spoken text strictly in {out_lang_name}.",
+        ]
+        if movie_context:
+            parts.append("Movie Info: " + movie_context)
+        if whisper_text:
+            parts.append("Whisper Audio Transcript: " + whisper_text[:10000])
+        if transcript_hint:
+            parts.append("Additional Transcript: " + transcript_hint[:8000])
+        prompt = NL.join(parts)
+
+        result_dict = None
+        ai_provider = "Gemini"
+
+        if g_key:
+            try:
+                client = genai.Client(api_key=g_key)
+                contents = [prompt]
+                if audio_target and not whisper_text:
+                    uploaded_gemini = client.files.upload(file=audio_target)
+                    while getattr(uploaded_gemini.state, "name", str(uploaded_gemini.state)) == "PROCESSING":
+                        await asyncio.sleep(2)
+                        uploaded_gemini = client.files.get(name=uploaded_gemini.name)
+                    contents = [uploaded_gemini, prompt]
+                res = client.models.generate_content(
+                    model=model, contents=contents,
+                    config=types.GenerateContentConfig(response_mime_type="application/json", response_schema=VideoAnalysisOutput),
+                )
+                result_dict = VideoAnalysisOutput.model_validate_json(res.text).model_dump()
+            except Exception as ge:
+                if not q_key:
+                    raise HTTPException(status_code=500, detail=f"Gemini Error: {str(ge)}")
+
+        if result_dict is None and q_key:
+            ai_provider = "Groq (Backup AI)"
+            result_dict = await groq_generate_json(prompt, q_key)
+
+        saved_server_url = server_video_path
+        if file and local_video and os.path.exists(local_video):
+            dl_name = f"src_{job_id}{os.path.splitext(local_video)[1]}"
+            shutil.copy(local_video, os.path.join(DOWNLOAD_DIR, dl_name))
+            saved_server_url = f"/downloads/{dl_name}"
+
+        result_dict["server_video_url"] = saved_server_url
+        result_dict["ai_provider"] = ai_provider
+        return result_dict
+    finally:
+        if uploaded_gemini:
+            try:
+                client.files.delete(name=uploaded_gemini.name)
+            except Exception:
+                pass
+        if temp_audio and os.path.exists(temp_audio):
+            os.remove(temp_audio)
+        if file and local_video and os.path.exists(local_video):
+            os.remove(local_video)
+
+
+@app.post("/api/tts-sample")
+async def tts_sample(req: TtsSampleRequest):
+    voice, pitch, rate = resolve_tts(req.target_lang, req.profile)
+    spoken = req.text.strip() or TARGET_LANGS.get(req.target_lang, TARGET_LANGS["my"])["sample"]
+    fname = f"test_{uuid.uuid4().hex[:6]}.mp3"
+    await edge_tts.Communicate(spoken[:250], voice=voice, rate=rate, pitch=pitch).save(os.path.join(DOWNLOAD_DIR, fname))
+    return {"audio_url": f"/downloads/{fname}"}
+
+
+@app.post("/api/render-dubbing")
+async def render_dubbing(req: RenderAudioRequest):
+    job_id = str(uuid.uuid4())[:8]
+    seg_files = []
+    scene_audio_urls = []
+    has_ffmpeg = shutil.which("ffmpeg") is not None
+    try:
+        for idx, sc in enumerate(req.scenes):
+            prof_key = req.single_voice if req.recap_mode in ("story", "dubbing") else req.speaker_voices.get(sc.speaker, "male_normal")
+            voice, pitch, rate = resolve_tts(req.target_lang, prof_key)
+            seg_name = f"{job_id}_seg_{idx}.mp3"
+            seg_path = os.path.join(DOWNLOAD_DIR, seg_name)
+            await edge_tts.Communicate(sc.text.strip() or " ", voice=voice, rate=rate, pitch=pitch).save(seg_path)
+            seg_files.append(seg_path)
+            scene_audio_urls.append(f"/downloads/{seg_name}")
+
+        out_mp3_name = f"{job_id}_dubbed.mp3"
+        out_mp3_path = os.path.join(DOWNLOAD_DIR, out_mp3_name)
+        if has_ffmpeg:
+            concat_txt = os.path.join(UPLOAD_DIR, f"{job_id}_aud.txt")
+            with open(concat_txt, "w") as f:
+                for sf in seg_files:
+                    f.write(f"file '{os.path.abspath(sf)}'{NL}")
+            subprocess.run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", concat_txt, "-c", "copy", out_mp3_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            os.remove(concat_txt)
+        else:
+            with open(out_mp3_path, "wb") as out_f:
+                for sf in seg_files:
+                    with open(sf, "rb") as in_f:
+                        out_f.write(in_f.read())
+
+        return {"audio_url": f"/downloads/{out_mp3_name}", "scene_audio_urls": scene_audio_urls}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))
