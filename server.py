@@ -33,15 +33,14 @@ os.makedirs(DOWNLOAD_DIR, exist_ok=True)
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 app.mount("/downloads", StaticFiles(directory=DOWNLOAD_DIR), name="downloads")
 
-# Background Job Store (Tracks %, step message, and results)
 JOBS: dict[str, dict] = {}
 
 TARGET_LANGS = {
-    "my": {"name": "Myanmar (Burmese Unicode)", "male": "my-MM-ThihaNeural", "female": "my-MM-NilarNeural", "sample": "မင်္ဂလာပါ ဇာတ်လမ်းအကျဉ်းချုပ်မှ ကြိုဆိုပါတယ်"},
-    "en": {"name": "English", "male": "en-US-GuyNeural", "female": "en-US-JennyNeural", "sample": "Hello, welcome to this movie recap."},
-    "th": {"name": "Thai (ไทย)", "male": "th-TH-NiwatNeural", "female": "th-TH-PremwadeeNeural", "sample": "สวัสดีครับ ยินดีต้อนรับสู่สรุปหนังครับ"},
-    "zh": {"name": "Chinese (Simplified)", "male": "zh-CN-YunxiNeural", "female": "zh-CN-XiaoxiaoNeural", "sample": "你好，欢迎来到电影解说。"},
+    "my": {"name": "Myanmar (Burmese Unicode)", "male": "my-MM-ThihaNeural", "female": "my-MM-NilarNeural", "sample": "မင်္ဂလာပါ ရွှေနန္ဒာအိမ့် Studio မှ ကြိုဆိုပါတယ်"},
+    "en": {"name": "English", "male": "en-US-GuyNeural", "female": "en-US-JennyNeural", "sample": "Hello, welcome to Shwe Nandar Eaint Studio."},
     "ja": {"name": "Japanese", "male": "ja-JP-KeitaNeural", "female": "ja-JP-NanamiNeural", "sample": "こんにちは、映画の要約へようこそ。"},
+    "km": {"name": "Khmer (Cambodian)", "male": "km-KH-PisethNeural", "female": "km-KH-SreymomNeural", "sample": "សួស្តី សូមស្វាគមន៍មកកាន់ការសង្ខេបរឿង។"},
+    "th": {"name": "Thai (ไทย)", "male": "th-TH-NiwatNeural", "female": "th-TH-PremwadeeNeural", "sample": "สวัสดีครับ ยินดีต้อนรับสู่สรุปหนังครับ"},
     "ko": {"name": "Korean", "male": "ko-KR-InJoonNeural", "female": "ko-KR-SunHiNeural", "sample": "안녕하세요, 영화 요약에 오신 것을 환영합니다."},
     "hi": {"name": "Hindi", "male": "hi-IN-MadhurNeural", "female": "hi-IN-SwaraNeural", "sample": "नमस्ते, मूवी रीकैप में आपका स्वागत है।"},
 }
@@ -56,23 +55,19 @@ PROFILE_MODIFIERS = {
     "child_high": ("female", "+24Hz", "+8%"),
 }
 
-CATEGORY_QUERIES = {
-    "all": "world news OR football OR movies OR technology",
-    "movies": "movies OR cinema OR box office OR Hollywood",
-    "world": "world politics OR international news OR diplomacy",
-    "football": "football OR Premier League OR Champions League",
-    "short-drama": "Korean drama OR Asian drama OR Chinese drama",
-    "anime": "anime OR manga news",
-    "tech-ai": "artificial intelligence OR OpenAI OR Google tech",
-    "finance": "stock market OR economy OR crypto news",
-    "combat-sports": "UFC OR MMA OR boxing match",
+NEWS_TOPICS = {
+    "all": {"q": "world breaking news", "dm_chan": "news"},
+    "world": {"q": "world politics international news", "dm_chan": "news"},
+    "football": {"q": "football Premier League Champions League highlights", "dm_chan": "sport"},
+    "movies": {"q": "movie trailer box office entertainment news", "dm_chan": "shortfilms"},
+    "tech-ai": {"q": "AI technology gadget news", "dm_chan": "tech"},
+    "combat-sports": {"q": "UFC MMA boxing highlights", "dm_chan": "sport"},
 }
 
 
 def set_job(job_id: str, percent: int, step: str, status: str = "running", result=None, error: str = ""):
     if len(JOBS) > 40:
-        oldest = list(JOBS.keys())[:10]
-        for k in oldest:
+        for k in list(JOBS.keys())[:10]:
             JOBS.pop(k, None)
     JOBS[job_id] = {"job_id": job_id, "status": status, "percent": percent, "step": step, "result": result, "error": error}
 
@@ -91,7 +86,7 @@ def get_media_duration(filepath: str, fallback: float = 4.0) -> float:
                 stderr=subprocess.DEVNULL,
             ).decode().strip()
             val = float(out)
-            if val > 0.5:
+            if val > 0.4:
                 return val
         except Exception:
             pass
@@ -103,15 +98,9 @@ class LinkRequest(BaseModel):
     cookies_text: str = ""
 
 
-class BriefDownloadRequest(BaseModel):
-    title: str
-    hook: str = ""
-    source: str = ""
-    url: str = ""
-
-
 class TranslateNewsRequest(BaseModel):
     titles: list[str]
+    target_lang: str = "my"
     gemini_api_key: str = ""
     groq_api_key: str = ""
 
@@ -148,8 +137,6 @@ class ExportVideoRequest(BaseModel):
     flip: bool = False
     zoom: bool = True
     color_grade: bool = True
-    orig_vol: float = 0.1
-    bgm_vol: float = 0.0
 
 
 class ViralKitRequest(BaseModel):
@@ -178,41 +165,6 @@ class VideoAnalysisOutput(BaseModel):
     scenes: list[AnalyzedScene]
 
 
-def fetch_rss_news(date_str: str, category: str, limit: int = 20):
-    topic = CATEGORY_QUERIES.get(category, CATEGORY_QUERIES["all"])
-    try:
-        dt = datetime.strptime(date_str, "%Y-%m-%d")
-        next_dt = dt + timedelta(days=1)
-        is_today = dt.date() >= datetime.utcnow().date()
-        date_filter = "when:1d" if is_today else f"after:{dt.strftime('%Y-%m-%d')} before:{next_dt.strftime('%Y-%m-%d')}"
-    except ValueError:
-        date_filter = "when:1d"
-
-    full_q = urllib.parse.quote(f"({topic}) {date_filter}")
-    rss_url = f"https://news.google.com/rss/search?q={full_q}&hl=en-US&gl=US&ceid=US:en"
-    req = urllib.request.Request(rss_url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=10) as resp:
-        root = ET.fromstring(resp.read())
-
-    items = []
-    for idx, item in enumerate(root.findall("./channel/item")[:limit]):
-        raw_title = item.findtext("title") or "News Update"
-        link = item.findtext("link") or ""
-        pub_date = item.findtext("pubDate") or ""
-        source_el = item.find("source")
-        source_name = source_el.text if source_el is not None and source_el.text else "Google News"
-        clean_title = raw_title.rsplit(" - ", 1)[0].strip() if " - " in raw_title else raw_title
-        items.append({
-            "id": f"news-{idx}-{uuid.uuid4().hex[:5]}",
-            "category": category if category != "all" else "world",
-            "titleEn": clean_title,
-            "hookMy": f"[{source_name}] {clean_title} ({pub_date[:16]})",
-            "sourceName": source_name,
-            "articleUrl": link,
-        })
-    return items
-
-
 @app.get("/")
 def home():
     return FileResponse("index.html")
@@ -225,7 +177,6 @@ def health():
         "ffmpeg": shutil.which("ffmpeg") is not None,
         "gemini": bool(os.environ.get("GEMINI_API_KEY")),
         "groq": bool(os.environ.get("GROQ_API_KEY")),
-        "pixabay": bool(os.environ.get("PIXABAY_API_KEY")),
     }
 
 
@@ -233,67 +184,86 @@ def health():
 def get_job_status(job_id: str):
     job = JOBS.get(job_id)
     if not job:
-        raise HTTPException(status_code=404, detail="Job not found or server restarted")
+        raise HTTPException(status_code=404, detail="Job expired or server restarted")
     return job
 
 
-@app.get("/api/movie-lookup")
-async def movie_lookup(query: str):
-    q = query.strip()
-    if not q:
-        raise HTTPException(status_code=400, detail="ရုပ်ရှင်/စီးရီး နာမည် ထည့်ပါ")
-    async with httpx.AsyncClient(timeout=10) as hc:
-        it_task = hc.get("https://itunes.apple.com/search", params={"term": q, "entity": "movie", "limit": 2})
-        tv_task = hc.get("https://api.tvmaze.com/search/shows", params={"q": q})
-        it_res, tv_res = await asyncio.gather(it_task, tv_task, return_exceptions=True)
+# Video News Endpoint (Dailymotion Video API + YouTube yt-dlp Search)
+@app.get("/api/video-news")
+async def get_video_news(date: str = Query(default=datetime.utcnow().strftime("%Y-%m-%d")), category: str = Query(default="all")):
+    topic = NEWS_TOPICS.get(category, NEWS_TOPICS["all"])
+    q = topic["q"]
+    dm_chan = topic["dm_chan"]
+    videos = []
 
-        if not isinstance(it_res, Exception) and it_res.status_code == 200:
-            movies = it_res.json().get("results", [])
-            if movies:
-                m = movies[0]
-                poster = (m.get("artworkUrl100") or "").replace("100x100bb", "400x400bb")
-                return {"title": m.get("trackName", q), "year": (m.get("releaseDate") or "")[:4], "overview": m.get("longDescription") or "", "poster_url": poster, "cast": [{"actor": m.get("artistName", ""), "character": "Director"}], "source": "iTunes"}
-
-        if not isinstance(tv_res, Exception) and tv_res.status_code == 200:
-            shows = tv_res.json()
-            if shows:
-                show = shows[0]["show"]
-                cast_list = []
-                try:
-                    c_res = await hc.get(f"https://api.tvmaze.com/shows/{show['id']}/cast")
-                    if c_res.status_code == 200:
-                        cast_list = [{"actor": c.get("person", {}).get("name", ""), "character": c.get("character", {}).get("name", "")} for c in c_res.json()[:6]]
-                except Exception:
-                    pass
-                summary = re.sub(r"<[^>]+>", "", show.get("summary") or "")
-                return {"title": show.get("name", q), "year": (show.get("premiered") or "")[:4], "overview": summary, "poster_url": (show.get("image") or {}).get("medium", ""), "cast": cast_list, "source": "TVmaze"}
-    raise HTTPException(status_code=404, detail="ရှာမတွေ့ပါ")
-
-
-@app.get("/api/stock-video")
-async def pixabay_search(query: str, api_key: str = ""):
-    key = api_key.strip() or os.environ.get("PIXABAY_API_KEY", "")
-    if not key:
-        raise HTTPException(status_code=400, detail="Pixabay API Key ထည့်ပါ")
-    async with httpx.AsyncClient(timeout=10) as hc:
-        res = await hc.get("https://pixabay.com/api/videos/", params={"key": key, "q": query, "per_page": 6})
-        if res.status_code != 200:
-            raise HTTPException(status_code=res.status_code, detail="Pixabay Error")
-        clips = []
-        for v in res.json().get("hits", []):
-            vids = v.get("videos", {})
-            chosen = vids.get("medium") or vids.get("small") or {}
-            if chosen.get("url"):
-                clips.append({"id": v["id"], "duration": v.get("duration", 10), "image": chosen.get("thumbnail") or "", "video_url": chosen["url"]})
-        return {"clips": clips}
-
-
-@app.get("/api/brief")
-async def get_daily_brief(date: str = Query(default=datetime.utcnow().strftime("%Y-%m-%d")), category: str = Query(default="all"), limit: int = Query(default=20, le=50)):
+    # 1. Dailymotion Real Video News Search
     try:
-        return {"date": date, "category": category, "items": await asyncio.to_thread(fetch_rss_news, date, category, limit)}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        params = {
+            "fields": "id,title,thumbnail_360_url,duration,url,created_time,owner.screenname",
+            "search": q,
+            "sort": "recent",
+            "limit": 10,
+        }
+        try:
+            dt = datetime.strptime(date, "%Y-%m-%d")
+            if dt.date() < datetime.utcnow().date():
+                params["created_after"] = int(dt.timestamp())
+                params["created_before"] = int((dt + timedelta(days=1)).timestamp())
+        except ValueError:
+            pass
+
+        async with httpx.AsyncClient(timeout=10) as hc:
+            res = await hc.get("https://api.dailymotion.com/videos", params=params)
+            if res.status_code == 200:
+                lst = res.json().get("list", [])
+                if not lst and "created_after" in params:
+                    params.pop("created_after", None)
+                    params.pop("created_before", None)
+                    res2 = await hc.get("https://api.dailymotion.com/videos", params=params)
+                    if res2.status_code == 200:
+                        lst = res2.json().get("list", [])
+                for v in lst:
+                    if v.get("url"):
+                        videos.append({
+                            "id": v["id"],
+                            "title": v.get("title", "News Video"),
+                            "thumbnail": v.get("thumbnail_360_url") or "",
+                            "duration": int(v.get("duration") or 0),
+                            "source": v.get("owner.screenname") or "Dailymotion News",
+                            "video_url": v["url"],
+                            "platform": "Dailymotion",
+                        })
+    except Exception:
+        pass
+
+    # 2. YouTube Video News Search via yt-dlp flat extract (if needed)
+    if len(videos) < 6:
+        def yt_search():
+            out = []
+            try:
+                opts = {"quiet": True, "extract_flat": True, "skip_download": True}
+                with yt_dlp.YoutubeDL(opts) as ydl:
+                    info = ydl.extract_info(f"ytsearch6:{q} {date}", download=False)
+                    for e in (info or {}).get("entries", []):
+                        vid = e.get("id")
+                        if vid:
+                            out.append({
+                                "id": vid,
+                                "title": e.get("title", "YouTube News"),
+                                "thumbnail": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                                "duration": int(e.get("duration") or 0),
+                                "source": e.get("uploader") or "YouTube News",
+                                "video_url": f"https://www.youtube.com/watch?v={vid}",
+                                "platform": "YouTube",
+                            })
+            except Exception:
+                pass
+            return out
+
+        yt_items = await asyncio.to_thread(yt_search)
+        videos.extend(yt_items)
+
+    return {"date": date, "category": category, "videos": videos[:12]}
 
 
 @app.post("/api/translate-news")
@@ -302,8 +272,9 @@ async def translate_news(req: TranslateNewsRequest):
     q_key = req.groq_api_key.strip() or os.environ.get("GROQ_API_KEY", "")
     if not g_key and not q_key:
         raise HTTPException(status_code=400, detail="Gemini သို့မဟုတ် Groq Key ထည့်ပါ")
-    numbered = NL.join([f"{i+1}. {t}" for i, t in enumerate(req.titles[:16])])
-    prompt = f"Translate these {len(req.titles[:16])} headlines into natural Myanmar Unicode. Return JSON {{\"translations\": [...]}}:" + NL + numbered
+    out_lang = TARGET_LANGS.get(req.target_lang, TARGET_LANGS["my"])["name"]
+    numbered = NL.join([f"{i+1}. {t}" for i, t in enumerate(req.titles[:12])])
+    prompt = f"Translate these {len(req.titles[:12])} video news titles into natural {out_lang}. Return JSON {{\"translations\": [...]}}:" + NL + numbered
     if g_key:
         try:
             res = genai.Client(api_key=g_key).models.generate_content(model="gemini-4-hydrogen", contents=prompt, config=types.GenerateContentConfig(response_mime_type="application/json"))
@@ -316,28 +287,11 @@ async def translate_news(req: TranslateNewsRequest):
         return json.loads(res.json()["choices"][0]["message"]["content"])
 
 
-@app.post("/api/brief/download")
-async def download_brief_pack(req: BriefDownloadRequest):
-    job_id = str(uuid.uuid4())[:8]
-    has_mm = bool(re.search(r"[\u1000-\u109F]", req.title + req.hook))
-    voice = "my-MM-ThihaNeural" if has_mm else "en-US-GuyNeural"
-    mp3_path = os.path.join(DOWNLOAD_DIR, f"{job_id}_voice.mp3")
-    txt_path = os.path.join(DOWNLOAD_DIR, f"{job_id}_script.txt")
-    zip_name = f"{job_id}_news_pack.zip"
-    await edge_tts.Communicate(f"{req.title}. {req.hook}", voice=voice).save(mp3_path)
-    with open(txt_path, "w", encoding="utf-8") as tf:
-        tf.write(f"{req.title}{NL}{NL}{req.hook}{NL}{NL}Source: {req.source}{NL}{req.url}")
-    with zipfile.ZipFile(os.path.join(DOWNLOAD_DIR, zip_name), "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.write(mp3_path, arcname="news_voiceover.mp3")
-        zf.write(txt_path, arcname="news_script.txt")
-    return {"zip_url": f"/downloads/{zip_name}"}
-
-
-# Background Job 1: Link Auto-Download (Bilibili / RedNote / YouTube)
+# Background Job 1: Link Auto-Download
 async def _bg_download_link(job_id: str, url: str, cookies_text: str):
     cookie_path = ""
     try:
-        set_job(job_id, 20, "Link ကို စစ်ဆေးပြီး Download ဆွဲနေပါသည်...")
+        set_job(job_id, 20, "Link မှ Video Download ဆွဲနေပါသည်...")
         if cookies_text.strip():
             cookie_path = os.path.join(UPLOAD_DIR, f"{job_id}_cookies.txt")
             with open(cookie_path, "w", encoding="utf-8") as cf:
@@ -360,7 +314,7 @@ async def _bg_download_link(job_id: str, url: str, cookies_text: str):
                 return {"title": info.get("title", "Video"), "extractor": info.get("extractor_key", "Video")}
 
         meta = await asyncio.to_thread(do_dl)
-        set_job(job_id, 85, "Video ဖိုင်နှင့် Subtitle ကို ပြင်ဆင်နေပါသည်...")
+        set_job(job_id, 85, "Video ဖိုင်ကို ပြင်ဆင်နေပါသည်...")
         video_file = next((os.path.basename(os.path.join(DOWNLOAD_DIR, f"{job_id}.{ext}")) for ext in ["mp4", "webm", "mkv", "mov"] if os.path.exists(os.path.join(DOWNLOAD_DIR, f"{job_id}.{ext}"))), None)
         if not video_file:
             raise RuntimeError("Video ဖိုင် ရှာမတွေ့ပါ")
@@ -384,12 +338,12 @@ async def start_download_link_job(req: LinkRequest):
     if not req.url.strip():
         raise HTTPException(status_code=400, detail="URL ထည့်ပါ")
     job_id = f"dl_{uuid.uuid4().hex[:8]}"
-    set_job(job_id, 10, "Download စတင်နေပါသည်...")
+    set_job(job_id, 10, "Download Job စတင်နေပါသည်...")
     asyncio.create_task(_bg_download_link(job_id, req.url.strip(), req.cookies_text))
     return {"job_id": job_id}
 
 
-# Background Job 2: Fast AI Video Audio Analysis + Script (with % Progress!)
+# Background Job 2: Chunked Audio Listening & Full Video Script (Any Video Length!)
 async def groq_transcribe(audio_path: str, groq_key: str) -> str:
     async with httpx.AsyncClient(timeout=60) as hc:
         with open(audio_path, "rb") as f:
@@ -402,11 +356,11 @@ async def groq_transcribe(audio_path: str, groq_key: str) -> str:
         if res.status_code != 200:
             return ""
         segs = res.json().get("segments", [])
-        return NL.join([f"[{int(s['start'])}s-{int(s['end'])}s] {s['text'].strip()}" for s in segs[:100]])
+        return NL.join([f"[{int(s['start'])}s-{int(s['end'])}s] {s['text'].strip()}" for s in segs])
 
 
 async def groq_generate_json(prompt: str, groq_key: str) -> dict:
-    async with httpx.AsyncClient(timeout=45) as hc:
+    async with httpx.AsyncClient(timeout=60) as hc:
         res = await hc.post(
             "https://api.groq.com/openai/v1/chat/completions",
             headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
@@ -424,103 +378,130 @@ async def groq_generate_json(prompt: str, groq_key: str) -> dict:
         return json.loads(res.json()["choices"][0]["message"]["content"])
 
 
-async def _bg_analyze_video(job_id: str, g_key: str, q_key: str, recap_mode: str, source_lang: str, target_lang: str, model: str, scene_count: int, local_video: str | None, server_video_path: str, transcript_hint: str, movie_context: str):
-    temp_audio = None
-    uploaded_gemini = None
+async def _bg_analyze_video(job_id: str, g_key: str, q_key: str, recap_mode: str, source_lang: str, target_lang: str, model: str, local_video: str | None, server_video_path: str, transcript_hint: str):
     out_lang_name = TARGET_LANGS.get(target_lang, TARGET_LANGS["my"])["name"]
+    full_audio = None
+    chunk_files = []
+
     try:
-        audio_target = None
-        if local_video and os.path.exists(local_video):
-            set_job(job_id, 25, "Video ထဲမှ အသံဖိုင်ကို အမြန်ခွဲထုတ်နေပါသည်...")
-            audio_target = local_video
-            if shutil.which("ffmpeg"):
-                temp_audio = os.path.join(UPLOAD_DIR, f"{job_id}_fast.mp3")
+        if local_video and os.path.exists(local_video) and shutil.which("ffmpeg"):
+            set_job(job_id, 15, "Video ထဲမှ အသံအားလုံးကို ခွဲထုတ်နေပါသည်...")
+            full_audio = os.path.join(UPLOAD_DIR, f"{job_id}_full.mp3")
+            await asyncio.to_thread(
+                subprocess.run,
+                ["ffmpeg", "-y", "-i", local_video, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "16k", full_audio],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+            )
+            if os.path.exists(full_audio) and os.path.getsize(full_audio) > 500:
+                set_job(job_id, 22, "Video ရှည်လျားမှုအလိုက် ၅ မိနစ်စီ အပိုင်းများ ခွဲနေပါသည်...")
+                chunk_pattern = os.path.join(UPLOAD_DIR, f"{job_id}_chunk_%03d.mp3")
                 await asyncio.to_thread(
                     subprocess.run,
-                    ["ffmpeg", "-y", "-i", local_video, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "16k", temp_audio],
+                    ["ffmpeg", "-y", "-i", full_audio, "-f", "segment", "-segment_time", "300", "-reset_timestamps", "1", "-c", "copy", chunk_pattern],
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
                 )
-                if os.path.exists(temp_audio) and os.path.getsize(temp_audio) > 500:
-                    audio_target = temp_audio
+                chunk_files = sorted(glob.glob(os.path.join(UPLOAD_DIR, f"{job_id}_chunk_*.mp3")))
+                if not chunk_files:
+                    chunk_files = [full_audio]
 
-        whisper_text = ""
-        if audio_target and q_key and os.path.getsize(audio_target) < 24 * 1024 * 1024:
-            set_job(job_id, 45, "Groq Whisper ဖြင့် စကားပြောများကို နားထောင်နေပါသည်...")
-            whisper_text = await groq_transcribe(audio_target, q_key)
-
-        set_job(job_id, 65, f"AI က {out_lang_name} Script နှင့် Speaker 1, 2, 3 ခွဲရေးနေပါသည်...")
-        mode_instruction = {
-            "story": f"Create a Story Recap narrated by a single 'Narrator' telling the story in engaging {out_lang_name}.",
-            "dubbing": f"Translate dialogues into natural spoken {out_lang_name} labelled as Speaker 1, Speaker 2, Speaker 3.",
-            "character": f"Identify distinct characters as Speaker 1, Speaker 2, Speaker 3, match each speaker's gender/age to auto_profile, and translate dialogues into natural spoken {out_lang_name}.",
-        }.get(recap_mode, f"Identify speakers and translate into {out_lang_name}.")
-
-        parts = [
-            f"Original video speech language: {source_lang}.",
-            f"Output script target language: {out_lang_name}.",
-            f"Task: {mode_instruction}",
-            f"Output {scene_count} chronological scenes with videoStartSec, durationSec (4-6), speaker, original_line, and natural spoken text strictly in {out_lang_name}.",
-        ]
-        if movie_context:
-            parts.append("Movie Info: " + movie_context)
-        if whisper_text:
-            parts.append("Whisper Audio Transcript: " + whisper_text[:12000])
-        if transcript_hint:
-            parts.append("Additional Transcript: " + transcript_hint[:8000])
-        prompt = NL.join(parts)
-
-        result_dict = None
+        all_speakers_map: dict[str, dict] = {}
+        all_scenes: list[dict] = []
         ai_provider = "Gemini"
 
-        if g_key:
-            try:
-                client = genai.Client(api_key=g_key)
-                contents = [prompt]
-                if audio_target and not whisper_text:
-                    fsize = os.path.getsize(audio_target)
-                    if fsize <= 14 * 1024 * 1024:
-                        set_job(job_id, 72, "Gemini AI ထံ အသံဖိုင် တိုက်ရိုက်ပို့နေပါသည် (Fast Mode)...")
-                        with open(audio_target, "rb") as af:
-                            audio_bytes = af.read()
-                        mime = "audio/mpeg" if audio_target.endswith(".mp3") else "video/mp4"
-                        contents = [types.Part.from_bytes(data=audio_bytes, mime_type=mime), prompt]
-                    else:
-                        set_job(job_id, 70, "ဖိုင်ကြီးနေ၍ Gemini Cloud သို့ Upload တင်နေပါသည်...")
-                        uploaded_gemini = await asyncio.to_thread(client.files.upload, file=audio_target)
-                        while getattr(uploaded_gemini.state, "name", str(uploaded_gemini.state)) == "PROCESSING":
-                            await asyncio.sleep(2)
-                            uploaded_gemini = await asyncio.to_thread(client.files.get, name=uploaded_gemini.name)
-                        contents = [uploaded_gemini, prompt]
+        mode_instruction = {
+            "story": f"Create a complete Story Recap narrated by 'Narrator' covering ALL events in engaging {out_lang_name}.",
+            "dubbing": f"Listen carefully and translate ALL dialogues into natural spoken {out_lang_name} labelled as Speaker 1, Speaker 2, Speaker 3.",
+            "character": f"Listen carefully to ALL dialogues, identify Speaker 1, Speaker 2, Speaker 3 with gender/age auto_profile, and translate every key dialogue into natural spoken {out_lang_name}.",
+        }.get(recap_mode, f"Identify speakers and translate into {out_lang_name}.")
 
-                def call_gemini():
-                    return client.models.generate_content(
-                        model=model, contents=contents,
+        if chunk_files:
+            total_chunks = len(chunk_files)
+            for idx, cpath in enumerate(chunk_files):
+                chunk_offset = idx * 300
+                base_pct = 25 + int((idx / total_chunks) * 70)
+                whisper_text = ""
+
+                if q_key and os.path.getsize(cpath) < 24 * 1024 * 1024:
+                    set_job(job_id, base_pct + 2, f"အပိုင်း ({idx+1}/{total_chunks}) စကားသံများကို နားထောင်နေပါသည်...")
+                    whisper_text = await groq_transcribe(cpath, q_key)
+
+                set_job(job_id, base_pct + int(35 / total_chunks), f"အပိုင်း ({idx+1}/{total_chunks}) {out_lang_name} Script ထုတ်နေပါသည်...")
+
+                known_sp = ", ".join(all_speakers_map.keys()) if all_speakers_map else "Speaker 1, Speaker 2"
+                prompt = (
+                    f"Audio Part {idx+1} of {total_chunks} (relative timestamps 0s to 300s).\n"
+                    f"Original speech language: {source_lang}. Target output language: {out_lang_name}.\n"
+                    f"Existing speaker IDs to keep consistent: {known_sp}.\n"
+                    f"Task: {mode_instruction}\n"
+                    f"Cover the ENTIRE part from start to finish with accurate relative videoStartSec (0-300), durationSec (3-8), speaker, original_line, and text strictly in {out_lang_name}.\n"
+                    + (f"Transcript:{NL}{whisper_text[:15000]}{NL}" if whisper_text else "")
+                )
+
+                part_dict = None
+                if g_key:
+                    try:
+                        client = genai.Client(api_key=g_key)
+                        contents = [prompt]
+                        if not whisper_text:
+                            with open(cpath, "rb") as af:
+                                audio_bytes = af.read()
+                            contents = [types.Part.from_bytes(data=audio_bytes, mime_type="audio/mpeg"), prompt]
+                        res = await asyncio.to_thread(
+                            lambda: client.models.generate_content(
+                                model=model, contents=contents,
+                                config=types.GenerateContentConfig(response_mime_type="application/json", response_schema=VideoAnalysisOutput),
+                            )
+                        )
+                        part_dict = VideoAnalysisOutput.model_validate_json(res.text).model_dump()
+                    except Exception as ge:
+                        if not q_key:
+                            raise RuntimeError(f"Gemini Error: {str(ge)}")
+
+                if part_dict is None and q_key:
+                    ai_provider = "Groq (Backup AI)"
+                    part_dict = await groq_generate_json(prompt, q_key)
+
+                for sp in part_dict.get("speakers", []):
+                    sid = sp.get("speaker_id", "Speaker 1")
+                    if sid not in all_speakers_map:
+                        all_speakers_map[sid] = sp
+
+                for sc in part_dict.get("scenes", []):
+                    sc["videoStartSec"] = int(sc.get("videoStartSec", 0)) + chunk_offset
+                    all_scenes.append(sc)
+        else:
+            # Transcript-only fallback
+            set_job(job_id, 55, f"{out_lang_name} Script ထုတ်နေပါသည်...")
+            prompt = f"Original language: {source_lang}. Output language: {out_lang_name}. Task: {mode_instruction} Cover ALL content:{NL}{transcript_hint[:20000]}"
+            part_dict = None
+            if g_key:
+                res = await asyncio.to_thread(
+                    lambda: genai.Client(api_key=g_key).models.generate_content(
+                        model=model, contents=[prompt],
                         config=types.GenerateContentConfig(response_mime_type="application/json", response_schema=VideoAnalysisOutput),
                     )
-                res = await asyncio.to_thread(call_gemini)
-                result_dict = VideoAnalysisOutput.model_validate_json(res.text).model_dump()
-            except Exception as ge:
-                if not q_key:
-                    raise RuntimeError(f"Gemini Error: {str(ge)}")
+                )
+                part_dict = VideoAnalysisOutput.model_validate_json(res.text).model_dump()
+            elif q_key:
+                ai_provider = "Groq"
+                part_dict = await groq_generate_json(prompt, q_key)
+            for sp in part_dict.get("speakers", []):
+                all_speakers_map[sp["speaker_id"]] = sp
+            all_scenes = part_dict.get("scenes", [])
 
-        if result_dict is None and q_key:
-            ai_provider = "Groq (Backup AI)"
-            set_job(job_id, 82, "Groq Backup AI ဖြင့် Script ပြန်ထုတ်နေပါသည်...")
-            result_dict = await groq_generate_json(prompt, q_key)
-
-        result_dict["server_video_url"] = server_video_path
-        result_dict["ai_provider"] = ai_provider
-        set_job(job_id, 100, "Script ထုတ်လုပ်မှု ပြီးစီးပါပြီ!", "done", result_dict)
+        final_speakers = list(all_speakers_map.values()) or [{"speaker_id": "Speaker 1", "role_desc": "Speaker", "auto_profile": "male_normal"}]
+        set_job(job_id, 100, "100% ပြီးစီးပါပြီ! Script အားလုံး ထွက်ပေါ်လာပါပြီ", "done", {
+            "speakers": final_speakers,
+            "scenes": all_scenes,
+            "server_video_url": server_video_path,
+            "ai_provider": ai_provider,
+        })
     except Exception as e:
         set_job(job_id, 0, "Script ထုတ်ရာတွင် Error ဖြစ်ပါသည်", "error", error=str(e))
     finally:
-        if uploaded_gemini and g_key:
-            try:
-                genai.Client(api_key=g_key).files.delete(name=uploaded_gemini.name)
-            except Exception:
-                pass
-        if temp_audio and os.path.exists(temp_audio):
-            os.remove(temp_audio)
+        for p in chunk_files + ([full_audio] if full_audio else []):
+            if p and os.path.exists(p):
+                os.remove(p)
 
 
 @app.post("/api/jobs/analyze")
@@ -531,10 +512,8 @@ async def start_analyze_job(
     source_lang: str = Form("Auto Detect"),
     target_lang: str = Form("my"),
     model: str = Form("gemini-4-hydrogen"),
-    scene_count: int = Form(6),
     server_video_path: str = Form(""),
     transcript_hint: str = Form(""),
-    movie_context: str = Form(""),
     file: UploadFile | None = File(None),
 ):
     g_key = gemini_api_key.strip() or os.environ.get("GEMINI_API_KEY", "")
@@ -558,18 +537,17 @@ async def start_analyze_job(
         if os.path.exists(candidate):
             local_video = candidate
 
-    set_job(job_id, 12, "Video ဖိုင်ကို လက်ခံရရှိပြီး Background တွင် စတင်နေပါသည်...")
-    asyncio.create_task(_bg_analyze_video(job_id, g_key, q_key, recap_mode, source_lang, target_lang, model, scene_count, local_video, saved_server_url, transcript_hint, movie_context))
+    set_job(job_id, 10, "Video ဖိုင်ကို လက်ခံရရှိပြီး စတင်နားထောင်နေပါသည်...")
+    asyncio.create_task(_bg_analyze_video(job_id, g_key, q_key, recap_mode, source_lang, target_lang, model, local_video, saved_server_url, transcript_hint))
     return {"job_id": job_id}
 
 
-# Background Job 3: Fast Parallel Voiceover Synthesis (with % Progress!)
+# Background Job 3: Parallel Voiceover Synthesis
 async def _bg_render_dubbing(job_id: str, req: RenderAudioRequest):
-    seg_files = []
     try:
         total = max(1, len(req.scenes))
         done_count = 0
-        set_job(job_id, 10, f"အသံ {total} ခုကို တစ်ပြိုင်နက်တည်း ထုတ်နေပါသည်...")
+        set_job(job_id, 10, f"အသံ {total} ခုကို ထုတ်လုပ်နေပါသည်...")
 
         async def synth_one(idx: int, sc: ScenePayload):
             nonlocal done_count
@@ -578,15 +556,14 @@ async def _bg_render_dubbing(job_id: str, req: RenderAudioRequest):
             seg_path = os.path.join(DOWNLOAD_DIR, f"{job_id}_seg_{idx}.mp3")
             await edge_tts.Communicate(sc.text.strip() or " ", voice=voice, rate=rate, pitch=pitch).save(seg_path)
             done_count += 1
-            pct = 10 + int((done_count / total) * 75)
-            set_job(job_id, pct, f"အသံဖိုင် {done_count}/{total} ပြီးစီးပါပြီ...")
+            set_job(job_id, 10 + int((done_count / total) * 75), f"အသံ {done_count}/{total} ပြီးစီးပါပြီ...")
             return seg_path, get_media_duration(seg_path, sc.durationSec)
 
         results = await asyncio.gather(*[synth_one(i, sc) for i, sc in enumerate(req.scenes)])
         seg_files = [r[0] for r in results]
         durations = [round(r[1], 1) for r in results]
 
-        set_job(job_id, 90, "အသံဖိုင်အားလုံးကို တစ်ဆက်တည်း ပေါင်းစပ်နေပါသည်...")
+        set_job(job_id, 90, "အသံဖိုင်အားလုံးကို ပေါင်းစပ်နေပါသည်...")
         out_mp3_name = f"{job_id}_dubbed.mp3"
         out_mp3_path = os.path.join(DOWNLOAD_DIR, out_mp3_name)
 
@@ -605,18 +582,18 @@ async def _bg_render_dubbing(job_id: str, req: RenderAudioRequest):
 
         set_job(job_id, 100, "Voiceover MP3 ပြီးစီးပါပြီ!", "done", {"audio_url": f"/downloads/{out_mp3_name}", "scene_durations": durations})
     except Exception as e:
-        set_job(job_id, 0, "Voiceover ထုတ်ရာတွင် Error ဖြစ်ပါသည်", "error", error=str(e))
+        set_job(job_id, 0, "Voiceover Error", "error", error=str(e))
 
 
 @app.post("/api/jobs/render-voice")
 async def start_render_voice_job(req: RenderAudioRequest):
     job_id = f"tts_{uuid.uuid4().hex[:8]}"
-    set_job(job_id, 5, "Voiceover Background Job စတင်နေပါသည်...")
+    set_job(job_id, 5, "Voiceover Job စတင်နေပါသည်...")
     asyncio.create_task(_bg_render_dubbing(job_id, req))
     return {"job_id": job_id}
 
 
-# Background Job 4: Final Copyright-Safe MP4 Video Export (with Audio-Video Sync & % Progress!)
+# Background Job 4: Final MP4 Video Export
 async def _bg_export_video(job_id: str, req: ExportVideoRequest):
     try:
         if not shutil.which("ffmpeg"):
@@ -626,7 +603,7 @@ async def _bg_export_video(job_id: str, req: ExportVideoRequest):
             raise RuntimeError("Step 1 မှ Video ဖိုင် အရင်တင်ပေးပါ")
 
         total = max(1, len(req.scenes))
-        set_job(job_id, 15, "Voiceover အသံဖိုင်များကို Video နှင့် ချိန်ကိုက်ထုတ်နေပါသည်...")
+        set_job(job_id, 15, "Voiceover အသံဖိုင်များကို ထုတ်နေပါသည်...")
 
         async def make_aud(idx: int, sc: ScenePayload):
             prof_key = req.single_voice if req.recap_mode in ("story", "dubbing") else req.speaker_voices.get(sc.speaker, "male_normal")
@@ -639,7 +616,6 @@ async def _bg_export_video(job_id: str, req: ExportVideoRequest):
         aud_files = [r[0] for r in aud_results]
         sync_durations = [r[1] for r in aud_results]
 
-        # Build FFmpeg Video Filter (16:9 or 9:16 + Zoom + Mirror + Color)
         w, h = (720, 1280) if req.ratio == "9:16" else (1080, 1080) if req.ratio == "1:1" else (1280, 720)
         filters = [f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}"]
         if req.zoom:
@@ -652,22 +628,18 @@ async def _bg_export_video(job_id: str, req: ExportVideoRequest):
 
         clip_files = []
         for idx, sc in enumerate(req.scenes):
-            set_job(job_id, 30 + int((idx / total) * 50), f"Video အခန်း {idx+1}/{total} ကို Fair-Use Filter ဖြင့် ဖြတ်နေပါသည်...")
+            set_job(job_id, 30 + int((idx / total) * 50), f"Video အခန်း {idx+1}/{total} ကို ဖြတ်တောက်နေပါသည်...")
             cpath = os.path.join(UPLOAD_DIR, f"{job_id}_v_{idx}.mp4")
             dur = sync_durations[idx]
-            cmd = [
-                "ffmpeg", "-y", "-ss", str(max(0, int(sc.videoStartSec))), "-i", src_video,
-                "-t", f"{dur:.2f}", "-vf", vf_str, "-r", "24", "-an",
-                "-c:v", "libx264", "-preset", "ultrafast", cpath
-            ]
+            cmd = ["ffmpeg", "-y", "-ss", str(max(0, int(sc.videoStartSec))), "-i", src_video, "-t", f"{dur:.2f}", "-vf", vf_str, "-r", "24", "-an", "-c:v", "libx264", "-preset", "ultrafast", cpath]
             await asyncio.to_thread(subprocess.run, cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             if os.path.exists(cpath):
                 clip_files.append(cpath)
 
         if not clip_files:
-            raise RuntimeError("Video အခန်းများ ဖြတ်တောက်၍မရပါ")
+            raise RuntimeError("Video ဖြတ်တောက်၍မရပါ")
 
-        set_job(job_id, 85, "Video နှင့် Voiceover အသံကို ပေါင်းစပ် Export ထုတ်နေပါသည်...")
+        set_job(job_id, 85, "Video နှင့် Voiceover ကို ပေါင်းစပ်နေပါသည်...")
         v_txt = os.path.join(UPLOAD_DIR, f"{job_id}_vlist.txt")
         a_txt = os.path.join(UPLOAD_DIR, f"{job_id}_alist.txt")
         merged_aud = os.path.join(UPLOAD_DIR, f"{job_id}_merged.mp3")
@@ -698,12 +670,11 @@ async def _bg_export_video(job_id: str, req: ExportVideoRequest):
 @app.post("/api/jobs/export-video")
 async def start_export_video_job(req: ExportVideoRequest):
     job_id = f"exp_{uuid.uuid4().hex[:8]}"
-    set_job(job_id, 5, "Final Video Export Background Job စတင်နေပါသည်...")
+    set_job(job_id, 5, "Video Export စတင်နေပါသည်...")
     asyncio.create_task(_bg_export_video(job_id, req))
     return {"job_id": job_id}
 
 
-# Viral Title, Opening Hook, Thumbnail Text & Hashtags Generator
 @app.post("/api/viral-kit")
 async def generate_viral_kit(req: ViralKitRequest):
     g_key = req.gemini_api_key.strip() or os.environ.get("GEMINI_API_KEY", "")
@@ -712,7 +683,7 @@ async def generate_viral_kit(req: ViralKitRequest):
         raise HTTPException(status_code=400, detail="Gemini သို့မဟုတ် Groq Key ထည့်ပါ")
     out_lang = TARGET_LANGS.get(req.target_lang, TARGET_LANGS["my"])["name"]
     script_sample = NL.join([s.text for s in req.scenes])[:4000]
-    prompt = f"Based on this recap script, generate viral metadata strictly in {out_lang}. Return JSON with keys: 'titles' (5 clickable video titles), 'hooks' (3 strong 3-second opening hooks), 'thumbnail_texts' (4 short punchy 2-4 word cover texts), 'hashtags' (10 viral hashtags string):" + NL + script_sample
+    prompt = f"Based on this recap script, generate viral metadata strictly in {out_lang}. Return JSON with keys: 'titles' (5 clickable titles), 'hooks' (3 strong opening hooks), 'thumbnail_texts' (4 short punchy cover texts), 'hashtags' (10 hashtags string):" + NL + script_sample
     if g_key:
         try:
             res = genai.Client(api_key=g_key).models.generate_content(model="gemini-4-hydrogen", contents=prompt, config=types.GenerateContentConfig(response_mime_type="application/json"))
