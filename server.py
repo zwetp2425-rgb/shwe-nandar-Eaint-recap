@@ -34,100 +34,16 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 app.mount("/downloads", StaticFiles(directory=DOWNLOAD_DIR), name="downloads")
 
 JOBS: dict[str, dict] = {}
+CACHED_EDGE_VOICES: list[dict] = []
 
-# 7 Languages Free Neural Voices (edge-tts)
-LANG_VOICES = {
-    "my": {
-        "name": "Myanmar (Burmese Unicode)",
-        "sample": "မင်္ဂလာပါ ရွှေနန္ဒာအိမ့် Studio မှ ကြိုဆိုပါတယ်",
-        "voices": {
-            "male_normal": ("my-MM-ThihaNeural", "+0Hz", "+0%"),
-            "male_deep": ("my-MM-ThihaNeural", "-14Hz", "-4%"),
-            "male_young": ("my-MM-ThihaNeural", "+12Hz", "+6%"),
-            "female_normal": ("my-MM-NilarNeural", "+0Hz", "+0%"),
-            "female_young": ("my-MM-NilarNeural", "+12Hz", "+5%"),
-            "female_mature": ("my-MM-NilarNeural", "-10Hz", "-5%"),
-            "child_high": ("my-MM-NilarNeural", "+24Hz", "+8%"),
-        },
-    },
-    "en": {
-        "name": "English",
-        "sample": "Hello, welcome to Shwe Nandar Eaint Studio.",
-        "voices": {
-            "male_normal": ("en-US-AndrewMultilingualNeural", "+0Hz", "+0%"),
-            "male_deep": ("en-US-BrianMultilingualNeural", "-8Hz", "-3%"),
-            "male_young": ("en-US-GuyNeural", "+6Hz", "+4%"),
-            "female_normal": ("en-US-EmmaMultilingualNeural", "+0Hz", "+0%"),
-            "female_young": ("en-US-AvaMultilingualNeural", "+8Hz", "+4%"),
-            "female_mature": ("en-US-JennyNeural", "-8Hz", "-4%"),
-            "child_high": ("en-US-JennyNeural", "+22Hz", "+8%"),
-        },
-    },
-    "ja": {
-        "name": "Japanese",
-        "sample": "こんにちは、映画の要約へようこそ。",
-        "voices": {
-            "male_normal": ("ja-JP-KeitaNeural", "+0Hz", "+0%"),
-            "male_deep": ("ja-JP-KeitaNeural", "-14Hz", "-4%"),
-            "male_young": ("ja-JP-KeitaNeural", "+12Hz", "+6%"),
-            "female_normal": ("ja-JP-NanamiNeural", "+0Hz", "+0%"),
-            "female_young": ("ja-JP-NanamiNeural", "+12Hz", "+5%"),
-            "female_mature": ("ja-JP-NanamiNeural", "-10Hz", "-5%"),
-            "child_high": ("ja-JP-NanamiNeural", "+24Hz", "+8%"),
-        },
-    },
-    "km": {
-        "name": "Khmer (Cambodian)",
-        "sample": "សួស្តី សូមស្វាគមន៍មកកាន់ការសង្ខេបរឿង។",
-        "voices": {
-            "male_normal": ("km-KH-PisethNeural", "+0Hz", "+0%"),
-            "male_deep": ("km-KH-PisethNeural", "-14Hz", "-4%"),
-            "male_young": ("km-KH-PisethNeural", "+12Hz", "+6%"),
-            "female_normal": ("km-KH-SreymomNeural", "+0Hz", "+0%"),
-            "female_young": ("km-KH-SreymomNeural", "+12Hz", "+5%"),
-            "female_mature": ("km-KH-SreymomNeural", "-10Hz", "-5%"),
-            "child_high": ("km-KH-SreymomNeural", "+24Hz", "+8%"),
-        },
-    },
-    "th": {
-        "name": "Thai (ไทย)",
-        "sample": "สวัสดีครับ ยินดีต้อนรับสู่สรุปหนังครับ",
-        "voices": {
-            "male_normal": ("th-TH-NiwatNeural", "+0Hz", "+0%"),
-            "male_deep": ("th-TH-NiwatNeural", "-14Hz", "-4%"),
-            "male_young": ("th-TH-NiwatNeural", "+12Hz", "+6%"),
-            "female_normal": ("th-TH-PremwadeeNeural", "+0Hz", "+0%"),
-            "female_young": ("th-TH-PremwadeeNeural", "+12Hz", "+5%"),
-            "female_mature": ("th-TH-PremwadeeNeural", "-10Hz", "-5%"),
-            "child_high": ("th-TH-PremwadeeNeural", "+24Hz", "+8%"),
-        },
-    },
-    "ko": {
-        "name": "Korean",
-        "sample": "안녕하세요, 영화 요약에 오신 것을 환영합니다.",
-        "voices": {
-            "male_normal": ("ko-KR-InJoonNeural", "+0Hz", "+0%"),
-            "male_deep": ("ko-KR-HyunsuMultilingualNeural", "-10Hz", "-3%"),
-            "male_young": ("ko-KR-InJoonNeural", "+12Hz", "+5%"),
-            "female_normal": ("ko-KR-SunHiNeural", "+0Hz", "+0%"),
-            "female_young": ("ko-KR-SunHiNeural", "+12Hz", "+5%"),
-            "female_mature": ("ko-KR-SunHiNeural", "-10Hz", "-5%"),
-            "child_high": ("ko-KR-SunHiNeural", "+24Hz", "+8%"),
-        },
-    },
-    "hi": {
-        "name": "Hindi",
-        "sample": "नमस्ते, मूवी रीकैप में आपका स्वागत है।",
-        "voices": {
-            "male_normal": ("hi-IN-MadhurNeural", "+0Hz", "+0%"),
-            "male_deep": ("hi-IN-MadhurNeural", "-14Hz", "-4%"),
-            "male_young": ("hi-IN-MadhurNeural", "+12Hz", "+6%"),
-            "female_normal": ("hi-IN-SwaraNeural", "+0Hz", "+0%"),
-            "female_young": ("hi-IN-SwaraNeural", "+12Hz", "+5%"),
-            "female_mature": ("hi-IN-SwaraNeural", "-10Hz", "-5%"),
-            "child_high": ("hi-IN-SwaraNeural", "+24Hz", "+8%"),
-        },
-    },
+LANG_INFO = {
+    "my": {"name": "Myanmar (Burmese Unicode)", "prefix": "my-", "sample": "မင်္ဂလာပါ ရွှေနန္ဒာအိမ့် Studio မှ ကြိုဆိုပါတယ်"},
+    "en": {"name": "English", "prefix": "en-US-", "sample": "Hello, welcome to Shwe Nandar Eaint Studio."},
+    "ja": {"name": "Japanese", "prefix": "ja-", "sample": "こんにちは、映画の要約へようこそ。"},
+    "km": {"name": "Khmer (Cambodian)", "prefix": "km-", "sample": "សួស្តី សូមស្វាគមន៍មកកាន់ការសង្ខេបរឿង។"},
+    "th": {"name": "Thai (ไทย)", "prefix": "th-", "sample": "สวัสดีครับ ยินดีต้อนรับสู่สรุปหนังครับ"},
+    "ko": {"name": "Korean", "prefix": "ko-", "sample": "안녕하세요, 영화 요약에 오신 것을 환영합니다."},
+    "hi": {"name": "Hindi", "prefix": "hi-", "sample": "नमस्ते, मूवी रीकैप में आपका स्वागत है।"},
 }
 
 NEWS_TOPICS = {
@@ -147,9 +63,26 @@ def set_job(job_id: str, percent: int, step: str, status: str = "running", resul
     JOBS[job_id] = {"job_id": job_id, "status": status, "percent": percent, "step": step, "result": result, "error": error}
 
 
-def resolve_tts(target_lang: str, profile: str):
-    cfg = LANG_VOICES.get(target_lang, LANG_VOICES["my"])
-    return cfg["voices"].get(profile, cfg["voices"]["male_normal"])
+def parse_voice_spec(spec: str, target_lang: str):
+    # Format: "VoiceShortName|pitch|rate" or legacy alias
+    if "|" in spec:
+        parts = spec.split("|")
+        return parts[0], parts[1] if len(parts) > 1 else "+0Hz", parts[2] if len(parts) > 2 else "+0%"
+    defaults = {
+        "my": ("my-MM-ThihaNeural", "my-MM-NilarNeural"),
+        "en": ("en-US-AndrewMultilingualNeural", "en-US-EmmaMultilingualNeural"),
+        "ja": ("ja-JP-KeitaNeural", "ja-JP-NanamiNeural"),
+        "km": ("km-KH-PisethNeural", "km-KH-SreymomNeural"),
+        "th": ("th-TH-NiwatNeural", "th-TH-PremwadeeNeural"),
+        "ko": ("ko-KR-InJoonNeural", "ko-KR-SunHiNeural"),
+        "hi": ("hi-IN-MadhurNeural", "hi-IN-SwaraNeural"),
+    }
+    m_v, f_v = defaults.get(target_lang, defaults["my"])
+    if "female" in spec or "child" in spec:
+        pitch = "+22Hz" if "child" in spec else ("+10Hz" if "young" in spec else ("-8Hz" if "mature" in spec else "+0Hz"))
+        return f_v, pitch, "+0%"
+    pitch = "-12Hz" if "deep" in spec else ("+10Hz" if "young" in spec else "+0Hz")
+    return m_v, pitch, "+0%"
 
 
 def get_media_duration(filepath: str, fallback: float = 4.0) -> float:
@@ -180,19 +113,18 @@ def save_b64_png(b64_str: str, out_path: str) -> bool:
 
 
 def call_gemini_fallback(client, contents, preferred_model: str = "gemini-3.8-flash", schema=None):
-    models_to_try = []
+    models = []
     for m in [preferred_model, "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen"]:
-        if m and m not in models_to_try:
-            models_to_try.append(m)
+        if m and m not in models:
+            models.append(m)
     cfg = types.GenerateContentConfig(response_mime_type="application/json", response_schema=schema) if schema else types.GenerateContentConfig(response_mime_type="application/json")
     last_err = None
-    for m in models_to_try:
+    for m in models:
         try:
             res = client.models.generate_content(model=m, contents=contents, config=cfg)
             return res.text, m
         except Exception as e:
             last_err = e
-            continue
     raise last_err
 
 
@@ -201,17 +133,12 @@ async def call_openai_compat(base_url: str, api_key: str, model: str, system_msg
         res = await hc.post(
             f"{base_url}/chat/completions",
             headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-            json={
-                "model": model,
-                "messages": [{"role": "system", "content": system_msg}, {"role": "user", "content": user_msg}],
-            },
+            json={"model": model, "messages": [{"role": "system", "content": system_msg}, {"role": "user", "content": user_msg}]},
         )
         if res.status_code != 200:
             raise RuntimeError(f"API {res.status_code}: {res.text[:200]}")
         txt = res.json()["choices"][0]["message"]["content"]
-        # Strip optional markdown code fences
-        txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", txt.strip(), flags=re.MULTILINE)
-        return txt
+        return re.sub(r"^```(?:json)?\s*|\s*```$", "", txt.strip(), flags=re.MULTILINE)
 
 
 async def run_text_ai_chain(prompt: str, system_msg: str, keys: dict, schema=None):
@@ -219,48 +146,38 @@ async def run_text_ai_chain(prompt: str, system_msg: str, keys: dict, schema=Non
     q_key = (keys.get("groq") or os.environ.get("GROQ_API_KEY", "")).strip()
     or_key = (keys.get("openrouter") or os.environ.get("OPENROUTER_API_KEY", "")).strip()
     sn_key = (keys.get("sambanova") or os.environ.get("SAMBANOVA_API_KEY", "")).strip()
-
     errors = []
+
     if g_key:
         try:
             txt, used = await asyncio.to_thread(call_gemini_fallback, genai.Client(api_key=g_key), prompt, "gemini-3.8-flash", schema)
             return json.loads(txt), used
         except Exception as e:
             errors.append(f"Gemini: {e}")
-
     if q_key:
         try:
             txt = await call_openai_compat("https://api.groq.com/openai/v1", q_key, "openai/gpt-oss-120b", system_msg, prompt)
             return json.loads(txt), "Groq"
         except Exception as e:
             errors.append(f"Groq: {e}")
-
     if or_key:
         try:
             txt = await call_openai_compat("https://openrouter.ai/api/v1", or_key, "openrouter/free", system_msg, prompt)
             return json.loads(txt), "OpenRouter"
         except Exception as e:
             errors.append(f"OpenRouter: {e}")
-
     if sn_key:
         try:
             txt = await call_openai_compat("https://api.sambanova.ai/v1", sn_key, "gpt-oss-120b", system_msg, prompt)
             return json.loads(txt), "SambaNova"
         except Exception as e:
             errors.append(f"SambaNova: {e}")
-
     raise RuntimeError(" | ".join(errors) or "API Key ထည့်ပေးပါ")
 
 
 class LinkRequest(BaseModel):
     url: str
     cookies_text: str = ""
-
-
-class TranslateScriptRequest(BaseModel):
-    scenes: list[dict]
-    target_lang: str = "my"
-    keys: dict = {}
 
 
 class TranslateNewsRequest(BaseModel):
@@ -303,22 +220,18 @@ class ExportVideoRequest(BaseModel):
     zoom: bool = False
     color_grade: bool = True
     orig_vol: float = 0.0
-    # Blur Box (0..100 percent)
     blur_on: bool = False
     blur_px: int = 8
     blur_x: float = 10
     blur_y: float = 78
     blur_w: float = 80
     blur_h: float = 16
-    # Subtitle toggle (PNG rendered in browser for exact X/Y/Size/Font)
     sub_on: bool = True
-    # Logo PNG & transform (0..100 percent)
     logo_png: str = ""
     logo_x: float = 82
     logo_y: float = 5
     logo_w: float = 14
     logo_opacity: float = 0.9
-    # Watermark PNG & transform
     wm_png: str = ""
     wm_x: float = 5
     wm_y: float = 8
@@ -374,6 +287,44 @@ def health():
     }
 
 
+# Dynamic Free Edge-TTS Voice List for all 7 Languages
+@app.get("/api/voices")
+async def list_free_voices(lang: str = "my"):
+    global CACHED_EDGE_VOICES
+    if not CACHED_EDGE_VOICES:
+        try:
+            CACHED_EDGE_VOICES = await edge_tts.list_voices()
+        except Exception:
+            CACHED_EDGE_VOICES = []
+
+    prefix = LANG_INFO.get(lang, LANG_INFO["my"])["prefix"]
+    real_voices = []
+    for v in CACHED_EDGE_VOICES:
+        sname = v.get("ShortName", "")
+        if sname.startswith(prefix):
+            gender = v.get("Gender", "Male")
+            friendly = sname.split("-")[-1].replace("Neural", "")
+            real_voices.append({"id": f"{sname}|+0Hz|+0%", "label": f"{friendly} ({gender})"})
+
+    # Add expressive Pitch/Rate variations for Male/Female/Child
+    if real_voices:
+        first_m = next((rv["id"].split("|")[0] for rv in real_voices if "(Male)" in rv["label"]), real_voices[0]["id"].split("|")[0])
+        first_f = next((rv["id"].split("|")[0] for rv in real_voices if "(Female)" in rv["label"]), real_voices[-1]["id"].split("|")[0])
+        real_voices.extend([
+            {"id": f"{first_m}|-14Hz|-4%", "label": "Deep Elder (Male -14Hz)"},
+            {"id": f"{first_m}|+12Hz|+6%", "label": "Youth Energetic (Male +12Hz)"},
+            {"id": f"{first_f}|+12Hz|+5%", "label": "Sweet Youth (Female +12Hz)"},
+            {"id": f"{first_f}|-10Hz|-4%", "label": "Mature Calm (Female -10Hz)"},
+            {"id": f"{first_f}|+24Hz|+8%", "label": "Child Voice (+24Hz)"},
+        ])
+    else:
+        real_voices = [
+            {"id": "male_normal", "label": "Male Normal"}, {"id": "male_deep", "label": "Male Deep"},
+            {"id": "female_normal", "label": "Female Normal"}, {"id": "female_young", "label": "Female Youth"},
+        ]
+    return {"voices": real_voices[:20]}
+
+
 @app.get("/api/jobs/{job_id}")
 def get_job_status(job_id: str):
     job = JOBS.get(job_id)
@@ -386,11 +337,7 @@ async def _pre_extract_audio(video_path: str):
     if shutil.which("ffmpeg") and os.path.exists(video_path):
         fast_mp3 = f"{video_path}.fast.mp3"
         tmp_mp3 = f"{video_path}.tmp.mp3"
-        await asyncio.to_thread(
-            subprocess.run,
-            ["ffmpeg", "-y", "-i", video_path, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "12k", tmp_mp3],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
+        await asyncio.to_thread(subprocess.run, ["ffmpeg", "-y", "-i", video_path, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "12k", tmp_mp3], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if os.path.exists(tmp_mp3) and os.path.getsize(tmp_mp3) > 500:
             os.replace(tmp_mp3, fast_mp3)
 
@@ -455,21 +402,11 @@ async def get_video_news(date: str = Query(default=datetime.utcnow().strftime("%
 
 @app.post("/api/translate-news")
 async def translate_news(req: TranslateNewsRequest):
-    out_lang = LANG_VOICES.get(req.target_lang, LANG_VOICES["my"])["name"]
+    out_lang = LANG_INFO.get(req.target_lang, LANG_INFO["my"])["name"]
     numbered = NL.join([f"{i+1}. {t}" for i, t in enumerate(req.titles[:12])])
     prompt = f"Translate these {len(req.titles[:12])} video news titles into natural {out_lang}. Return strict JSON {{\"translations\": [...]}}:" + NL + numbered
     data, _ = await run_text_ai_chain(prompt, "Return valid JSON only.", req.keys)
     return data
-
-
-@app.post("/api/translate-script")
-async def translate_script_lines(req: TranslateScriptRequest):
-    out_lang = LANG_VOICES.get(req.target_lang, LANG_VOICES["my"])["name"]
-    lines = [sc.get("text", "") for sc in req.scenes]
-    numbered = NL.join([f"{i+1}. {t}" for i, t in enumerate(lines)])
-    prompt = f"Translate all {len(lines)} dialogue/recap lines into natural spoken {out_lang}. Keep exact count ({len(lines)}). Return strict JSON {{\"translations\": [...]}}:" + NL + numbered
-    data, used = await run_text_ai_chain(prompt, "Return valid JSON with key 'translations' list of strings.", req.keys)
-    return {"translations": data.get("translations", []), "provider": used}
 
 
 async def _bg_download_link(job_id: str, url: str, cookies_text: str):
@@ -483,11 +420,7 @@ async def _bg_download_link(job_id: str, url: str, cookies_text: str):
 
         def do_dl():
             has_ffmpeg = shutil.which("ffmpeg") is not None
-            opts = {
-                "outtmpl": os.path.join(DOWNLOAD_DIR, f"{job_id}.%(ext)s"),
-                "format": "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/b" if has_ffmpeg else "b[ext=mp4]/b",
-                "noplaylist": True, "http_headers": {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}, "quiet": True,
-            }
+            opts = {"outtmpl": os.path.join(DOWNLOAD_DIR, f"{job_id}.%(ext)s"), "format": "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/b" if has_ffmpeg else "b[ext=mp4]/b", "noplaylist": True, "http_headers": {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}, "quiet": True}
             if has_ffmpeg:
                 opts["merge_output_format"] = "mp4"
             if cookie_path:
@@ -501,8 +434,7 @@ async def _bg_download_link(job_id: str, url: str, cookies_text: str):
         if not video_file:
             raise RuntimeError("Video ဖိုင် ရှာမတွေ့ပါ")
 
-        full_vpath = os.path.join(DOWNLOAD_DIR, video_file)
-        asyncio.create_task(_pre_extract_audio(full_vpath))
+        asyncio.create_task(_pre_extract_audio(os.path.join(DOWNLOAD_DIR, video_file)))
         set_job(job_id, 100, "Download ပြီးစီးပါပြီ!", "done", {"title": meta["title"], "platform": meta["extractor"], "video_url": f"/downloads/{video_file}"})
     except Exception as e:
         set_job(job_id, 0, "Download မအောင်မြင်ပါ", "error", error=str(e))
@@ -537,7 +469,7 @@ async def groq_transcribe(audio_path: str, groq_key: str) -> str:
 
 
 async def _bg_analyze_video(job_id: str, keys: dict, recap_mode: str, source_lang: str, target_lang: str, local_video: str | None, server_video_path: str):
-    out_lang_name = LANG_VOICES.get(target_lang, LANG_VOICES["my"])["name"]
+    out_lang_name = LANG_INFO.get(target_lang, LANG_INFO["my"])["name"]
     created_full_audio = None
     chunk_files = []
     g_key = (keys.get("gemini") or os.environ.get("GEMINI_API_KEY", "")).strip()
@@ -553,11 +485,7 @@ async def _bg_analyze_video(job_id: str, keys: dict, recap_mode: str, source_lan
             elif shutil.which("ffmpeg"):
                 set_job(job_id, 15, "Video ထဲမှ အသံကို ခွဲထုတ်နေပါသည်...")
                 created_full_audio = os.path.join(UPLOAD_DIR, f"{job_id}_full.mp3")
-                await asyncio.to_thread(
-                    subprocess.run,
-                    ["ffmpeg", "-y", "-i", local_video, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "12k", created_full_audio],
-                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                )
+                await asyncio.to_thread(subprocess.run, ["ffmpeg", "-y", "-i", local_video, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "12k", created_full_audio], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 if os.path.exists(created_full_audio) and os.path.getsize(created_full_audio) > 500:
                     full_audio = created_full_audio
 
@@ -568,27 +496,23 @@ async def _bg_analyze_video(job_id: str, keys: dict, recap_mode: str, source_lan
             else:
                 set_job(job_id, 25, "Video ရှည်လျား၍ ၅ မိနစ်စီ အပိုင်းများခွဲနေပါသည်...")
                 chunk_pattern = os.path.join(UPLOAD_DIR, f"{job_id}_chunk_%03d.mp3")
-                await asyncio.to_thread(
-                    subprocess.run,
-                    ["ffmpeg", "-y", "-i", full_audio, "-f", "segment", "-segment_time", "300", "-reset_timestamps", "1", "-c", "copy", chunk_pattern],
-                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                )
+                await asyncio.to_thread(subprocess.run, ["ffmpeg", "-y", "-i", full_audio, "-f", "segment", "-segment_time", "300", "-reset_timestamps", "1", "-c", "copy", chunk_pattern], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 chunk_files = sorted(glob.glob(os.path.join(UPLOAD_DIR, f"{job_id}_chunk_*.mp3"))) or [full_audio]
 
         if not chunk_files:
             raise RuntimeError("Video အသံဖိုင် ရှာမတွေ့ပါ")
 
         mode_instruction = {
-            "story": f"Create a complete Story Recap narrated by 'Narrator' telling ALL events in engaging {out_lang_name}.",
-            "dubbing": f"Listen carefully and translate ALL dialogues into natural spoken {out_lang_name} labelled as Speaker 1, Speaker 2, Speaker 3.",
-            "character": f"Listen carefully to ALL dialogues, identify Speaker 1, Speaker 2, Speaker 3 with gender/age auto_profile, and translate every key dialogue into natural spoken {out_lang_name}.",
-        }.get(recap_mode, f"Identify speakers and translate into {out_lang_name}.")
+            "story": f"Create a complete Story Recap narrated by 'Narrator' strictly in {out_lang_name}.",
+            "dubbing": f"Listen to every spoken line and translate ALL dialogues strictly into natural spoken {out_lang_name} with exact speaking start/duration.",
+            "character": f"Listen to every spoken line, identify Speaker 1, Speaker 2, Speaker 3 with gender/age auto_profile, and translate ALL dialogues strictly into natural spoken {out_lang_name} with exact speaking start/duration.",
+        }.get(recap_mode, f"Translate all dialogues strictly into {out_lang_name}.")
 
         total_chunks = len(chunk_files)
         done_chunks = 0
         sem = asyncio.Semaphore(3)
         ai_provider = "AI"
-        sys_msg = "Return valid JSON with keys 'speakers' (list of speaker_id, role_desc, auto_profile) and 'scenes' (list of speaker, videoStartSec, durationSec, original_line, text). auto_profile must be one of: male_normal, male_deep, male_young, female_normal, female_young, female_mature, child_high."
+        sys_msg = f"CRITICAL: Output the 'text' field STRICTLY in {out_lang_name} ONLY. Return valid JSON with keys 'speakers' (speaker_id, role_desc, auto_profile) and 'scenes' (speaker, videoStartSec, durationSec, original_line, text). auto_profile must be one of: male_normal, male_deep, male_young, female_normal, female_young, female_mature, child_high."
 
         async def process_chunk(idx: int, cpath: str):
             nonlocal done_chunks, ai_provider
@@ -599,9 +523,10 @@ async def _bg_analyze_video(job_id: str, keys: dict, recap_mode: str, source_lan
                     whisper_text = await groq_transcribe(cpath, q_key)
 
                 prompt = (
-                    f"Audio Part {idx+1}/{total_chunks} (relative 0s-300s). Original: {source_lang}. Output strictly in {out_lang_name}.{NL}"
+                    f"Audio Part {idx+1}/{total_chunks} (relative 0s-300s). Original speech: {source_lang}.{NL}"
+                    f"MANDATORY OUTPUT LANGUAGE FOR 'text' FIELD: {out_lang_name}. Do NOT output English or Chinese in 'text' unless {out_lang_name} is English/Chinese.{NL}"
                     f"Task: {mode_instruction}{NL}"
-                    f"Cover ALL moments chronologically with videoStartSec, durationSec (3-8), speaker, original_line, and text.{NL}"
+                    f"Match videoStartSec and durationSec (2-8) to the exact seconds the character speaks.{NL}"
                     + (f"Transcript:{NL}{whisper_text[:15000]}{NL}" if whisper_text else "")
                 )
 
@@ -621,10 +546,10 @@ async def _bg_analyze_video(job_id: str, keys: dict, recap_mode: str, source_lan
                     sc["videoStartSec"] = int(sc.get("videoStartSec", 0)) + offset
 
                 done_chunks += 1
-                set_job(job_id, 30 + int((done_chunks / total_chunks) * 65), f"အပိုင်း ({done_chunks}/{total_chunks}) Script ထုတ်ပြီးပါပြီ...")
+                set_job(job_id, 30 + int((done_chunks / total_chunks) * 65), f"အပိုင်း ({done_chunks}/{total_chunks}) {out_lang_name} Script ထုတ်ပြီးပါပြီ...")
                 return part_dict
 
-        set_job(job_id, 30, f"AI က အပိုင်း {total_chunks} ခုကို နားထောင်နေပါသည်...")
+        set_job(job_id, 30, f"AI က {out_lang_name} ဖြင့် Script ထုတ်နေပါသည်...")
         chunk_results = await asyncio.gather(*[process_chunk(i, cp) for i, cp in enumerate(chunk_files)])
 
         speakers_map: dict[str, dict] = {}
@@ -638,7 +563,7 @@ async def _bg_analyze_video(job_id: str, keys: dict, recap_mode: str, source_lan
 
         all_scenes.sort(key=lambda x: x.get("videoStartSec", 0))
         final_speakers = list(speakers_map.values()) or [{"speaker_id": "Speaker 1", "role_desc": "Speaker", "auto_profile": "male_normal"}]
-        set_job(job_id, 100, "100% ပြီးစီးပါပြီ! Script အားလုံး ထွက်ပေါ်လာပါပြီ", "done", {
+        set_job(job_id, 100, f"100% ပြီးစီး! {out_lang_name} Script ထွက်ပေါ်လာပါပြီ", "done", {
             "speakers": final_speakers, "scenes": all_scenes, "server_video_url": server_video_path, "ai_provider": ai_provider
         })
     except Exception as e:
@@ -686,8 +611,8 @@ async def start_analyze_job(
 
 @app.post("/api/tts-line")
 async def tts_single_line(req: TtsLineRequest):
-    voice, pitch, rate = resolve_tts(req.target_lang, req.profile)
-    spoken = req.text.strip() or LANG_VOICES.get(req.target_lang, LANG_VOICES["my"])["sample"]
+    voice, pitch, rate = parse_voice_spec(req.profile, req.target_lang)
+    spoken = req.text.strip() or LANG_INFO.get(req.target_lang, LANG_INFO["my"])["sample"]
     fname = f"line_{uuid.uuid4().hex[:8]}.mp3"
     fpath = os.path.join(DOWNLOAD_DIR, fname)
     await edge_tts.Communicate(spoken, voice=voice, rate=rate, pitch=pitch).save(fpath)
@@ -703,37 +628,19 @@ async def _bg_render_dubbing(job_id: str, req: RenderAudioRequest):
         async def synth_one(idx: int, sc: ScenePayload):
             nonlocal done_count
             prof_key = req.single_voice if req.recap_mode in ("story", "dubbing") else req.speaker_voices.get(sc.speaker, "male_normal")
-            voice, pitch, rate = resolve_tts(req.target_lang, prof_key)
+            voice, pitch, rate = parse_voice_spec(prof_key, req.target_lang)
             seg_name = f"{job_id}_seg_{idx}.mp3"
             seg_path = os.path.join(DOWNLOAD_DIR, seg_name)
             await edge_tts.Communicate(sc.text.strip() or " ", voice=voice, rate=rate, pitch=pitch).save(seg_path)
             done_count += 1
-            set_job(job_id, 10 + int((done_count / total) * 75), f"အသံ {done_count}/{total} ပြီးစီးပါပြီ...")
-            return seg_path, f"/downloads/{seg_name}", round(get_media_duration(seg_path, sc.durationSec), 1)
+            set_job(job_id, 10 + int((done_count / total) * 80), f"အသံ {done_count}/{total} ပြီးစီးပါပြီ...")
+            return f"/downloads/{seg_name}", round(get_media_duration(seg_path, sc.durationSec), 1)
 
         results = await asyncio.gather(*[synth_one(i, sc) for i, sc in enumerate(req.scenes)])
-        seg_files = [r[0] for r in results]
-        scene_urls = [r[1] for r in results]
-        durations = [r[2] for r in results]
-
-        set_job(job_id, 90, "စုစုပေါင်း Voiceover ဖိုင် ပေါင်းစပ်နေပါသည်...")
-        out_mp3_name = f"{job_id}_dubbed.mp3"
-        out_mp3_path = os.path.join(DOWNLOAD_DIR, out_mp3_name)
-
-        if shutil.which("ffmpeg"):
-            concat_txt = os.path.join(UPLOAD_DIR, f"{job_id}_aud.txt")
-            with open(concat_txt, "w") as f:
-                for sf in seg_files:
-                    f.write(f"file '{os.path.abspath(sf)}'{NL}")
-            await asyncio.to_thread(subprocess.run, ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", concat_txt, "-c", "copy", out_mp3_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            os.remove(concat_txt)
-        else:
-            with open(out_mp3_path, "wb") as out_f:
-                for sf in seg_files:
-                    with open(sf, "rb") as in_f:
-                        out_f.write(in_f.read())
-
-        set_job(job_id, 100, "အသံအားလုံး ပြောင်းလဲပြီးပါပြီ!", "done", {"audio_url": f"/downloads/{out_mp3_name}", "scene_audio_urls": scene_urls, "scene_durations": durations})
+        set_job(job_id, 100, "အသံအားလုံး ပြောင်းလဲပြီးပါပြီ!", "done", {
+            "scene_audio_urls": [r[0] for r in results],
+            "scene_durations": [r[1] for r in results],
+        })
     except Exception as e:
         set_job(job_id, 0, "Voiceover Error", "error", error=str(e))
 
@@ -746,7 +653,7 @@ async def start_render_voice_job(req: RenderAudioRequest):
     return {"job_id": job_id}
 
 
-# Step 4: Full Visual Editor Pre-Render Export (Blur Box + Logo + Moving Watermark + PNG Subtitles + Audio)
+# Step 4 Pre-Render: Exact Time-Synced Dubbing (adelay + atempo into continuous video!) + Blur/Logo/Moving WM/Sub PNG
 async def _bg_export_video(job_id: str, req: ExportVideoRequest):
     temp_files = []
     try:
@@ -756,20 +663,27 @@ async def _bg_export_video(job_id: str, req: ExportVideoRequest):
         if not src_video or not os.path.exists(src_video):
             raise RuntimeError("Step 1 မှ Video ဖိုင် အရင်တင်ပေးပါ")
 
-        total = max(1, len(req.scenes))
-        set_job(job_id, 12, "Voiceover အသံဖိုင်များ ပြင်ဆင်နေပါသည်...")
+        set_job(job_id, 12, "စကားပြောအချိန်အတိအကျနှင့် အသံများကို ချိန်ကိုက်ထုတ်နေပါသည်...")
 
-        async def make_aud(idx: int, sc: ScenePayload):
+        async def make_synced_aud(idx: int, sc: ScenePayload):
             prof_key = req.single_voice if req.recap_mode in ("story", "dubbing") else req.speaker_voices.get(sc.speaker, "male_normal")
-            voice, pitch, rate = resolve_tts(req.target_lang, prof_key)
-            p = os.path.join(UPLOAD_DIR, f"{job_id}_a_{idx}.mp3")
-            await edge_tts.Communicate(sc.text.strip() or " ", voice=voice, rate=rate, pitch=pitch).save(p)
-            return p, max(2.0, get_media_duration(p, sc.durationSec))
+            voice, pitch, rate = parse_voice_spec(prof_key, req.target_lang)
+            raw_p = os.path.join(UPLOAD_DIR, f"{job_id}_raw_{idx}.mp3")
+            fit_p = os.path.join(UPLOAD_DIR, f"{job_id}_fit_{idx}.mp3")
+            await edge_tts.Communicate(sc.text.strip() or " ", voice=voice, rate=rate, pitch=pitch).save(raw_p)
+            temp_files.append(raw_p)
+            raw_dur = get_media_duration(raw_p, sc.durationSec)
+            target_win = max(1.5, float(sc.durationSec or 4))
 
-        aud_results = await asyncio.gather(*[make_aud(i, sc) for i, sc in enumerate(req.scenes)])
-        aud_files = [r[0] for r in aud_results]
-        sync_durations = [r[1] for r in aud_results]
-        temp_files.extend(aud_files)
+            if req.recap_mode in ("dubbing", "character"):
+                # Time-fit voice to the actor's speaking window via atempo
+                tempo = max(0.8, min(1.55, raw_dur / target_win))
+                await asyncio.to_thread(subprocess.run, ["ffmpeg", "-y", "-i", raw_p, "-af", f"atempo={tempo:.2f}", fit_p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                temp_files.append(fit_p)
+                return fit_p if os.path.exists(fit_p) else raw_p, get_media_duration(fit_p, target_win)
+            return raw_p, raw_dur
+
+        aud_results = await asyncio.gather(*[make_synced_aud(i, sc) for i, sc in enumerate(req.scenes)])
 
         W, H = (720, 1280) if req.ratio == "9:16" else (1080, 1080) if req.ratio == "1:1" else (1280, 720)
         base_filters = [f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}"]
@@ -781,75 +695,14 @@ async def _bg_export_video(job_id: str, req: ExportVideoRequest):
             base_filters.append("eq=contrast=1.08:saturation=1.15")
         base_str = ",".join(base_filters)
 
-        # Compute Blur Box pixel coordinates
         bx = max(0, min(W - 10, int((req.blur_x / 100.0) * W)))
         by = max(0, min(H - 10, int((req.blur_y / 100.0) * H)))
         bw = max(16, min(W - bx, int((req.blur_w / 100.0) * W)))
         bh = max(16, min(H - by, int((req.blur_h / 100.0) * H)))
         blur_rad = max(1, min(20, int(req.blur_px), min(bw, bh) // 4))
 
-        clip_files = []
-        for idx, sc in enumerate(req.scenes):
-            set_job(job_id, 25 + int((idx / total) * 45), f"အခန်း ({idx+1}/{total}) Blur/Subtitle/Video ပြုပြင်နေပါသည်...")
-            cpath = os.path.join(UPLOAD_DIR, f"{job_id}_v_{idx}.mp4")
-            dur = sync_durations[idx]
-            sub_path = os.path.join(UPLOAD_DIR, f"{job_id}_sub_{idx}.png")
-            has_sub = req.sub_on and save_b64_png(sc.sub_png, sub_path)
-            if has_sub:
-                temp_files.append(sub_path)
-
-            cmd = ["ffmpeg", "-y", "-ss", str(max(0, int(sc.videoStartSec))), "-i", src_video, "-t", f"{dur:.2f}"]
-            fc_parts = [f"[0:v]{base_str}[v0]"]
-            cur_v = "v0"
-
-            if req.blur_on:
-                fc_parts.append(f"[{cur_v}]split=2[bg{idx}][bsrc{idx}]")
-                fc_parts.append(f"[bsrc{idx}]crop={bw}:{bh}:{bx}:{by},boxblur={blur_rad}:1[bl{idx}]")
-                fc_parts.append(f"[bg{idx}][bl{idx}]overlay={bx}:{by}[vb{idx}]")
-                cur_v = f"vb{idx}"
-
-            if has_sub:
-                cmd.extend(["-i", sub_path])
-                fc_parts.append(f"[1:v]scale={W}:{H}[spng{idx}]")
-                fc_parts.append(f"[{cur_v}][spng{idx}]overlay=0:0[vs{idx}]")
-                cur_v = f"vs{idx}"
-
-            fc_parts.append(f"[{cur_v}]fps=24[vout]")
-            cmd.extend(["-filter_complex", ";".join(fc_parts), "-map", "[vout]"])
-
-            if req.orig_vol > 0.01:
-                cmd.extend(["-map", "0:a?", "-af", f"volume={req.orig_vol:.2f}"])
-            else:
-                cmd.append("-an")
-
-            cmd.extend(["-c:v", "libx264", "-preset", "ultrafast", cpath])
-            await asyncio.to_thread(subprocess.run, cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            if os.path.exists(cpath):
-                clip_files.append(cpath)
-                temp_files.append(cpath)
-
-        if not clip_files:
-            raise RuntimeError("Video ဖြတ်တောက်၍မရပါ")
-
-        set_job(job_id, 75, "Logo, Watermark နှင့် Voiceover ကို ပေါင်းစပ်နေပါသည်...")
-        v_txt = os.path.join(UPLOAD_DIR, f"{job_id}_vlist.txt")
-        a_txt = os.path.join(UPLOAD_DIR, f"{job_id}_alist.txt")
-        merged_aud = os.path.join(UPLOAD_DIR, f"{job_id}_merged.mp3")
-        body_mp4 = os.path.join(UPLOAD_DIR, f"{job_id}_body.mp4")
         out_mp4_name = f"{job_id}_recap_final.mp4"
         out_mp4_path = os.path.join(DOWNLOAD_DIR, out_mp4_name)
-        temp_files.extend([v_txt, a_txt, merged_aud, body_mp4])
-
-        with open(v_txt, "w") as f:
-            for cf in clip_files:
-                f.write(f"file '{os.path.abspath(cf)}'{NL}")
-        with open(a_txt, "w") as f:
-            for af in aud_files:
-                f.write(f"file '{os.path.abspath(af)}'{NL}")
-
-        await asyncio.to_thread(subprocess.run, ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", a_txt, "-c", "copy", merged_aud], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        await asyncio.to_thread(subprocess.run, ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", v_txt, "-c", "copy", body_mp4], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-
         logo_path = os.path.join(UPLOAD_DIR, f"{job_id}_logo.png")
         wm_path = os.path.join(UPLOAD_DIR, f"{job_id}_wm.png")
         has_logo = save_b64_png(req.logo_png, logo_path)
@@ -859,47 +712,147 @@ async def _bg_export_video(job_id: str, req: ExportVideoRequest):
         if has_wm:
             temp_files.append(wm_path)
 
-        # Final Pass: Overlay Logo + Static/Moving Watermark + Mix Audio
-        final_cmd = ["ffmpeg", "-y", "-i", body_mp4, "-i", merged_aud]
-        in_idx = 2
-        fc = []
-        v_node = "0:v"
+        if req.recap_mode in ("dubbing", "character"):
+            # Continuous Video: Keep actor's mouth timing exact, replace Chinese speech at exact timestamps!
+            set_job(job_id, 40, "မူရင်း Video ပေါ်တွင် အချိန်ကိုက်အသံနှင့် Effects များ ပေါင်းစပ်နေပါသည်...")
+            vid_dur = get_media_duration(src_video, 60.0)
+            cmd = ["ffmpeg", "-y", "-i", src_video]
+            fc = [f"[0:v]{base_str}[v0]"]
+            v_node = "v0"
+            in_idx = 1
 
-        if has_logo:
-            final_cmd.extend(["-i", logo_path])
-            lw = max(24, int((req.logo_w / 100.0) * W))
-            lx = int((req.logo_x / 100.0) * W)
-            ly = int((req.logo_y / 100.0) * H)
-            fc.append(f"[{in_idx}:v]scale={lw}:-1,format=rgba,colorchannelmixer=aa={req.logo_opacity:.2f}[lg]")
-            fc.append(f"[{v_node}][lg]overlay=x={lx}:y={ly}[vl]")
-            v_node = "vl"
-            in_idx += 1
+            if req.blur_on:
+                fc.append(f"[{v_node}]split=2[bg][bsrc];[bsrc]crop={bw}:{bh}:{bx}:{by},boxblur={blur_rad}:1[bl];[bg][bl]overlay={bx}:{by}[vb]")
+                v_node = "vb"
 
-        if has_wm:
-            final_cmd.extend(["-i", wm_path])
-            ww = max(32, int((req.wm_w / 100.0) * W))
-            fc.append(f"[{in_idx}:v]scale={ww}:-1,format=rgba,colorchannelmixer=aa={req.wm_opacity:.2f}[wm]")
-            if req.wm_moving:
-                fc.append(f"[{v_node}][wm]overlay=x='(W-w)/2+(W-w)*0.36*sin(t*0.7)':y='(H-h)/2+(H-h)*0.30*cos(t*0.5)'[vw]")
+            # Overlay up to 25 timed subtitle PNGs directly at exact start->end
+            for idx, sc in enumerate(req.scenes[:25]):
+                sub_p = os.path.join(UPLOAD_DIR, f"{job_id}_sub_{idx}.png")
+                if req.sub_on and save_b64_png(sc.sub_png, sub_p):
+                    temp_files.append(sub_p)
+                    cmd.extend(["-i", sub_p])
+                    st = max(0.0, float(sc.videoStartSec))
+                    en = st + aud_results[idx][1]
+                    fc.append(f"[{in_idx}:v]scale={W}:{H}[sp{idx}]")
+                    fc.append(f"[{v_node}][sp{idx}]overlay=0:0:enable='between(t,{st:.2f},{en:.2f})'[vs{idx}]")
+                    v_node = f"vs{idx}"
+                    in_idx += 1
+
+            if has_logo:
+                cmd.extend(["-i", logo_path])
+                lw = max(24, int((req.logo_w / 100.0) * W))
+                lx, ly = int((req.logo_x / 100.0) * W), int((req.logo_y / 100.0) * H)
+                fc.append(f"[{in_idx}:v]scale={lw}:-1,format=rgba,colorchannelmixer=aa={req.logo_opacity:.2f}[lg];[{v_node}][lg]overlay=x={lx}:y={ly}[vl]")
+                v_node = "vl"
+                in_idx += 1
+
+            if has_wm:
+                cmd.extend(["-i", wm_path])
+                ww = max(32, int((req.wm_w / 100.0) * W))
+                fc.append(f"[{in_idx}:v]scale={ww}:-1,format=rgba,colorchannelmixer=aa={req.wm_opacity:.2f}[wm]")
+                if req.wm_moving:
+                    fc.append(f"[{v_node}][wm]overlay=x='(W-w)/2+(W-w)*0.36*sin(t*0.7)':y='(H-h)/2+(H-h)*0.30*cos(t*0.5)'[vw]")
+                else:
+                    wx, wy = int((req.wm_x / 100.0) * W), int((req.wm_y / 100.0) * H)
+                    fc.append(f"[{v_node}][wm]overlay=x={wx}:y={wy}[vw]")
+                v_node = "vw"
+                in_idx += 1
+
+            # Build Time-Synced Audio Mix (adelay each line to exact videoStartSec)
+            mix_inputs = []
+            if req.orig_vol > 0.01:
+                fc.append(f"[0:a]volume={req.orig_vol:.2f}[oa]")
+                mix_inputs.append("[oa]")
             else:
-                wx = int((req.wm_x / 100.0) * W)
-                wy = int((req.wm_y / 100.0) * H)
-                fc.append(f"[{v_node}][wm]overlay=x={wx}:y={wy}[vw]")
-            v_node = "vw"
+                # Generate silent base track of video duration so timing matches 100%
+                fc.append(f"anullsrc=r=24000:cl=stereo,atrim=0:{vid_dur:.2f}[sil]")
+                mix_inputs.append("[sil]")
 
-        if fc:
-            final_cmd.extend(["-filter_complex", ";".join(fc), "-map", f"[{v_node}]", "-map", "1:a", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-shortest", out_mp4_path])
+            for idx, sc in enumerate(req.scenes[:25]):
+                ap = aud_results[idx][0]
+                if os.path.exists(ap):
+                    cmd.extend(["-i", ap])
+                    ms = max(0, int(float(sc.videoStartSec) * 1000))
+                    fc.append(f"[{in_idx}:a]adelay={ms}|{ms}[da{idx}]")
+                    mix_inputs.append(f"[da{idx}]")
+                    in_idx += 1
+
+            fc.append(f"{''.join(mix_inputs)}amix=inputs={len(mix_inputs)}:normalize=0[aout]")
+            cmd.extend(["-filter_complex", ";".join(fc), "-map", f"[{v_node}]", "-map", "[aout]", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-shortest", out_mp4_path])
+            await asyncio.to_thread(subprocess.run, cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         else:
-            final_cmd.extend(["-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-shortest", out_mp4_path])
+            # Story Recap Mode: Cut clips sequentially + concat
+            clip_files = []
+            total = max(1, len(req.scenes))
+            for idx, sc in enumerate(req.scenes):
+                set_job(job_id, 25 + int((idx / total) * 50), f"Story အခန်း ({idx+1}/{total}) ဖြတ်နေပါသည်...")
+                cpath = os.path.join(UPLOAD_DIR, f"{job_id}_v_{idx}.mp4")
+                dur = aud_results[idx][1]
+                sub_p = os.path.join(UPLOAD_DIR, f"{job_id}_sub_{idx}.png")
+                has_sub = req.sub_on and save_b64_png(sc.sub_png, sub_p)
+                if has_sub:
+                    temp_files.append(sub_p)
 
-        await asyncio.to_thread(subprocess.run, final_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                cmd = ["ffmpeg", "-y", "-ss", str(max(0, int(sc.videoStartSec))), "-i", src_video, "-t", f"{dur:.2f}"]
+                fc_parts = [f"[0:v]{base_str}[v0]"]
+                cur_v = "v0"
+                if req.blur_on:
+                    fc_parts.append(f"[{cur_v}]split=2[bg][bsrc];[bsrc]crop={bw}:{bh}:{bx}:{by},boxblur={blur_rad}:1[bl];[bg][bl]overlay={bx}:{by}[vb]")
+                    cur_v = "vb"
+                if has_sub:
+                    cmd.extend(["-i", sub_p])
+                    fc_parts.append(f"[1:v]scale={W}:{H}[sp];[{cur_v}][sp]overlay=0:0[vs]")
+                    cur_v = "vs"
+                fc_parts.append(f"[{cur_v}]fps=24[vout]")
+                cmd.extend(["-filter_complex", ";".join(fc_parts), "-map", "[vout]", "-an", "-c:v", "libx264", "-preset", "ultrafast", cpath])
+                await asyncio.to_thread(subprocess.run, cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                if os.path.exists(cpath):
+                    clip_files.append(cpath)
+                    temp_files.append(cpath)
+
+            v_txt = os.path.join(UPLOAD_DIR, f"{job_id}_vl.txt")
+            a_txt = os.path.join(UPLOAD_DIR, f"{job_id}_al.txt")
+            merged_aud = os.path.join(UPLOAD_DIR, f"{job_id}_ma.mp3")
+            body_mp4 = os.path.join(UPLOAD_DIR, f"{job_id}_bd.mp4")
+            temp_files.extend([v_txt, a_txt, merged_aud, body_mp4])
+            with open(v_txt, "w") as f:
+                for cf in clip_files:
+                    f.write(f"file '{os.path.abspath(cf)}'{NL}")
+            with open(a_txt, "w") as f:
+                for ar in aud_results:
+                    f.write(f"file '{os.path.abspath(ar[0])}'{NL}")
+            await asyncio.to_thread(subprocess.run, ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", a_txt, "-c", "copy", merged_aud], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            await asyncio.to_thread(subprocess.run, ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", v_txt, "-c", "copy", body_mp4], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+            final_cmd = ["ffmpeg", "-y", "-i", body_mp4, "-i", merged_aud]
+            in_idx, fc, v_node = 2, [], "0:v"
+            if has_logo:
+                final_cmd.extend(["-i", logo_path])
+                lw, lx, ly = max(24, int((req.logo_w / 100.0) * W)), int((req.logo_x / 100.0) * W), int((req.logo_y / 100.0) * H)
+                fc.append(f"[{in_idx}:v]scale={lw}:-1,format=rgba,colorchannelmixer=aa={req.logo_opacity:.2f}[lg];[{v_node}][lg]overlay=x={lx}:y={ly}[vl]")
+                v_node, in_idx = "vl", in_idx + 1
+            if has_wm:
+                final_cmd.extend(["-i", wm_path])
+                ww = max(32, int((req.wm_w / 100.0) * W))
+                fc.append(f"[{in_idx}:v]scale={ww}:-1,format=rgba,colorchannelmixer=aa={req.wm_opacity:.2f}[wm]")
+                if req.wm_moving:
+                    fc.append(f"[{v_node}][wm]overlay=x='(W-w)/2+(W-w)*0.36*sin(t*0.7)':y='(H-h)/2+(H-h)*0.30*cos(t*0.5)'[vw]")
+                else:
+                    wx, wy = int((req.wm_x / 100.0) * W), int((req.wm_y / 100.0) * H)
+                    fc.append(f"[{v_node}][wm]overlay=x={wx}:y={wy}[vw]")
+                v_node = "vw"
+            if fc:
+                final_cmd.extend(["-filter_complex", ";".join(fc), "-map", f"[{v_node}]", "-map", "1:a", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-shortest", out_mp4_path])
+            else:
+                final_cmd.extend(["-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-shortest", out_mp4_path])
+            await asyncio.to_thread(subprocess.run, final_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
         if not os.path.exists(out_mp4_path):
-            raise RuntimeError("Final MP4 Export မအောင်မြင်ပါ")
+            raise RuntimeError("MP4 Render မအောင်မြင်ပါ")
 
-        total_dur = round(get_media_duration(out_mp4_path, sum(sync_durations)), 1)
+        total_dur = round(get_media_duration(out_mp4_path, 30.0), 1)
         set_job(job_id, 100, "Pre-Render ပြီးစီးပါပြီ! စစ်ဆေးပြီး Save (သို့) အပိုင်းခွဲနိုင်ပါပြီ", "done", {
-            "video_url": f"/downloads/{out_mp4_name}",
-            "total_duration": total_dur,
+            "video_url": f"/downloads/{out_mp4_name}", "total_duration": total_dur
         })
     except Exception as e:
         set_job(job_id, 0, "Export Error", "error", error=str(e))
@@ -917,38 +870,25 @@ async def start_export_video_job(req: ExportVideoRequest):
     return {"job_id": job_id}
 
 
-# Split Final Video into Equal Minute Parts (Part 1, 2, 3...)
 @app.post("/api/jobs/split-video")
 async def split_video_parts(req: SplitVideoRequest):
     src = os.path.join(DOWNLOAD_DIR, os.path.basename(req.video_url))
     if not os.path.exists(src):
-        raise HTTPException(status_code=404, detail="Pre-Rendered Video ရှာမတွေ့ပါ")
+        raise HTTPException(status_code=404, detail="Video ရှာမတွေ့ပါ")
     if not shutil.which("ffmpeg"):
         raise HTTPException(status_code=500, detail="FFmpeg မရှိပါ")
 
     seg_sec = max(10, int(req.minutes_per_part * 60))
     split_id = f"part_{uuid.uuid4().hex[:6]}"
     pattern = os.path.join(DOWNLOAD_DIR, f"{split_id}_%03d.mp4")
-
-    await asyncio.to_thread(
-        subprocess.run,
-        ["ffmpeg", "-y", "-i", src, "-f", "segment", "-segment_time", str(seg_sec), "-reset_timestamps", "1", "-c", "copy", pattern],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+    await asyncio.to_thread(subprocess.run, ["ffmpeg", "-y", "-i", src, "-f", "segment", "-segment_time", str(seg_sec), "-reset_timestamps", "1", "-c", "copy", pattern], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     files = sorted(glob.glob(os.path.join(DOWNLOAD_DIR, f"{split_id}_*.mp4")))
-    parts = []
-    for idx, fp in enumerate(files):
-        parts.append({
-            "part": idx + 1,
-            "url": f"/downloads/{os.path.basename(fp)}",
-            "duration": round(get_media_duration(fp, 0), 1),
-        })
-    return {"parts": parts}
+    return {"parts": [{"part": i + 1, "url": f"/downloads/{os.path.basename(fp)}", "duration": round(get_media_duration(fp, 0), 1)} for i, fp in enumerate(files)]}
 
 
 @app.post("/api/viral-kit")
 async def generate_viral_kit(req: ViralKitRequest):
-    out_lang = LANG_VOICES.get(req.target_lang, LANG_VOICES["my"])["name"]
+    out_lang = LANG_INFO.get(req.target_lang, LANG_INFO["my"])["name"]
     script_sample = NL.join([s.text for s in req.scenes])[:4000]
     prompt = f"Based on this recap script, generate viral metadata strictly in {out_lang}. Return strict JSON with keys: 'titles' (5 titles), 'hooks' (3 hooks), 'thumbnail_texts' (4 short texts), 'hashtags' (10 hashtags string):" + NL + script_sample
     data, _ = await run_text_ai_chain(prompt, "Return valid JSON only.", req.keys)
