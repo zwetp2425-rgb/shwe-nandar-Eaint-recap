@@ -1,302 +1,399 @@
 <!DOCTYPE html>
-<html lang="my" class="dark">
+<html lang="my">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Shwe Nandar Eaint | Movie Recap Studio</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+Myanmar:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-  <script>
-    tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'Noto Sans Myanmar', 'sans-serif'], myanmar: ['Noto Sans Myanmar', 'Inter', 'sans-serif'] }, colors: { obsidian: '#0b0e14', panel: '#121826' } } } };
-  </script>
   <style>
-    body { background: #0b0e14; color: #f3f4f6; font-family: 'Inter', 'Noto Sans Myanmar', sans-serif; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
+    :root {
+      --bg-body: #09090d;
+      --bg-panel: #13131b;
+      --bg-sub: #0d0d14;
+      --border-col: rgba(212, 175, 55, 0.24);
+      --text-main: #f8f5ee;
+      --text-muted: #9ca3af;
+      --gold: #d4af37;
+      --gold-bright: #f5d061;
+      --gold-btn-text: #110d02;
+      --emerald: #10b981;
+      --danger: #ef4444;
+    }
+    body.day-mode {
+      --bg-body: #faf7f0;
+      --bg-panel: #ffffff;
+      --bg-sub: #f3ede0;
+      --border-col: rgba(180, 131, 18, 0.28);
+      --text-main: #1c1917;
+      --text-muted: #57534e;
+      --gold: #b48312;
+      --gold-bright: #d99b16;
+      --gold-btn-text: #ffffff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Noto Sans Myanmar', sans-serif; }
+    body { background: var(--bg-body); color: var(--text-main); min-height: 100vh; transition: background 0.25s, color 0.25s; }
+    .container { max-width: 780px; margin: 0 auto; padding: 12px 14px 40px; }
+    header { position: sticky; top: 0; z-index: 40; background: var(--bg-body); border-bottom: 1px solid var(--border-col); padding: 12px 14px; backdrop-filter: blur(10px); }
+    .header-inner { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+    .top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; line-height: 1.1; }
+    .brand h1 span { color: var(--gold-bright); }
+    .brand p { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .top-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .pill-btn, .lang-sel {
+      background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border-col);
+      border-radius: 20px; padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer; outline: none;
+    }
+    .status-pill { font-size: 10px; padding: 5px 9px; border-radius: 20px; font-weight: 700; border: 1px solid var(--border-col); background: var(--bg-panel); }
+    .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; background: var(--bg-panel); border: 1px solid var(--border-col); border-radius: 14px; padding: 4px; }
+    .step-btn { border: none; background: transparent; color: var(--text-muted); padding: 8px 4px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+    .step-btn.active { background: linear-gradient(135deg, var(--gold), var(--gold-bright)); color: var(--gold-btn-text); }
+    .card { background: var(--bg-panel); border: 1px solid var(--border-col); border-radius: 18px; padding: 16px; margin-bottom: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; background: var(--bg-sub); border: 1px solid var(--border-col); border-radius: 12px; padding: 4px; margin-bottom: 14px; }
+    .sub-tab { border: none; background: transparent; color: var(--text-muted); padding: 9px 6px; border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .sub-tab.active { background: linear-gradient(135deg, var(--gold), var(--gold-bright)); color: var(--gold-btn-text); }
+    .dropzone { position: relative; border: 2px dashed var(--border-col); border-radius: 16px; padding: 28px 14px; text-align: center; background: var(--bg-sub); overflow: hidden; cursor: pointer; }
+    .dropzone input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10; }
+    .input, .select, .textarea { width: 100%; background: var(--bg-sub); color: var(--text-main); border: 1px solid var(--border-col); border-radius: 11px; padding: 9px 12px; font-size: 13px; outline: none; }
+    .btn-gold { width: 100%; border: none; border-radius: 12px; padding: 12px 14px; font-size: 13px; font-weight: 800; cursor: pointer; background: linear-gradient(135deg, var(--gold), var(--gold-bright)); color: var(--gold-btn-text); }
+    .btn-gold:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sub { background: var(--bg-sub); color: var(--text-main); border: 1px solid var(--border-col); border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 520px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+    .mode-card { background: var(--bg-sub); border: 1px solid var(--border-col); border-radius: 12px; padding: 10px; text-align: left; cursor: pointer; color: var(--text-main); }
+    .mode-card.active { border: 2px solid var(--gold-bright); background: rgba(212, 175, 55, 0.14); }
+    .prog-box { background: var(--bg-sub); border: 1px solid var(--border-col); border-radius: 12px; padding: 11px; margin-top: 10px; font-size: 12px; }
+    .prog-track { width: 100%; height: 9px; border-radius: 9px; background: rgba(128,128,128,0.22); overflow: hidden; margin-top: 6px; }
+    .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold), var(--emerald)); transition: width 0.3s; }
+    .news-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; max-height: 430px; overflow-y: auto; margin-top: 10px; }
+    .news-card { background: var(--bg-sub); border: 1px solid var(--border-col); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
+    .news-thumb { position: relative; height: 120px; background: #000; }
+    .news-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .news-dur { position: absolute; bottom: 6px; right: 6px; background: rgba(0,0,0,0.8); color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 5px; }
+    .scene-card { background: var(--bg-sub); border: 1px solid var(--border-col); border-radius: 12px; padding: 11px; margin-bottom: 10px; }
+    .pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .pill { white-space: nowrap; padding: 5px 11px; border-radius: 20px; font-size: 11px; font-weight: 600; border: 1px solid var(--border-col); background: var(--bg-sub); color: var(--text-muted); cursor: pointer; }
+    .pill.active { background: var(--gold); color: var(--gold-btn-text); border-color: var(--gold); }
+    .toast { position: fixed; bottom: 16px; right: 16px; z-index: 99; padding: 10px 14px; border-radius: 12px; font-size: 12px; font-weight: 700; color: #fff; background: #1f2937; border: 1px solid var(--gold); box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+    .hidden { display: none !important; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-  <!-- Clean Top Header (Title + Server Status + 3 Steps Only) -->
-  <header class="sticky top-0 z-40 border-b border-white/10 bg-obsidian/95 backdrop-blur-md">
-    <div class="max-w-3xl mx-auto px-3 sm:px-5 py-3 space-y-3">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-emerald-400 flex items-center justify-center text-white"><i class="fa-solid fa-clapperboard"></i></div>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="top-row">
+        <!-- Pro Luxury Gold Brand Crest Logo -->
+        <div class="brand">
+          <svg width="42" height="42" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="goldGrad" x1="0" y1="0" x2="48" y2="48">
+                <stop offset="0%" stop-color="#FCE38A"/>
+                <stop offset="50%" stop-color="#D4AF37"/>
+                <stop offset="100%" stop-color="#9A7209"/>
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="44" height="44" rx="13" fill="#13131b" stroke="url(#goldGrad)" stroke-width="2.2"/>
+            <path d="M14 17L19 12L24 16L29 12L34 17L32 22H16L14 17Z" fill="url(#goldGrad)"/>
+            <rect x="13" y="23" width="22" height="14" rx="3" stroke="url(#goldGrad)" stroke-width="2" fill="rgba(212,175,55,0.12)"/>
+            <path d="M22 26.5L28 30L22 33.5V26.5Z" fill="url(#goldGrad)"/>
+          </svg>
           <div>
-            <h1 class="text-lg sm:text-xl font-extrabold text-white leading-none">Shwe Nandar <span class="text-violet-400">Eaint</span></h1>
-            <p class="text-[11px] text-gray-400 mt-0.5">Movie Recap Studio</p>
+            <h1>Shwe Nandar <span>Eaint</span></h1>
+            <p id="uiSubtitle">Movie Recap Studio</p>
           </div>
         </div>
-        <span id="serverBadge" class="px-2.5 py-1 rounded-full text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30">🟡 Checking...</span>
+
+        <!-- Online Status + Day/Night Toggle + 7-Language UI Switcher -->
+        <div class="top-tools">
+          <span id="serverBadge" class="status-pill">🟡 Checking...</span>
+          <button type="button" id="themeBtn" class="pill-btn" onclick="toggleTheme()">☀️ Day</button>
+          <select id="uiLangSelect" class="lang-sel" onchange="changeUiLang(this.value)">
+            <option value="my">🇲🇲 မြန်မာ</option>
+            <option value="en">🇺🇸 English</option>
+            <option value="ja">🇯🇵 日本語</option>
+            <option value="km">🇰🇭 ខ្មែរ</option>
+            <option value="th">🇹🇭 ไทย</option>
+            <option value="ko">🇰🇷 한국어</option>
+            <option value="hi">🇮🇳 हिन्दी</option>
+          </select>
+        </div>
       </div>
 
-      <nav class="flex bg-panel border border-white/10 rounded-xl p-1 gap-1">
-        <button type="button" data-step="1" onclick="switchStep(1)" class="step-tab flex-1 py-2 rounded-lg text-xs font-semibold bg-violet-600 text-white">1 Source</button>
-        <button type="button" data-step="2" onclick="switchStep(2)" class="step-tab flex-1 py-2 rounded-lg text-xs font-semibold text-gray-300">2 Script &amp; Voice</button>
-        <button type="button" data-step="3" onclick="switchStep(3)" class="step-tab flex-1 py-2 rounded-lg text-xs font-semibold text-gray-300">3 Viral &amp; Export</button>
+      <!-- 4 Steps: Source / Script / Voice / Editing -->
+      <nav class="stepper">
+        <button type="button" class="step-btn active" data-step="1" onclick="switchStep(1)" id="tabStep1">1 Source</button>
+        <button type="button" class="step-btn" data-step="2" onclick="switchStep(2)" id="tabStep2">2 Script</button>
+        <button type="button" class="step-btn" data-step="3" onclick="switchStep(3)" id="tabStep3">3 Voice</button>
+        <button type="button" class="step-btn" data-step="4" onclick="switchStep(4)" id="tabStep4">4 Editing</button>
       </nav>
     </div>
   </header>
 
-  <main class="max-w-3xl w-full mx-auto px-3 sm:px-5 py-4 flex-1 space-y-4">
-    <!-- STEP 1: SOURCE -->
-    <div id="stepPanel1" class="step-panel space-y-4">
-      <div class="bg-panel border border-white/10 rounded-2xl p-4 space-y-4 shadow-xl">
-        <h2 class="text-sm sm:text-base font-bold text-white"><i class="fa-solid fa-layer-group text-violet-400 mr-1.5"></i> Step 1: Source &amp; Daily News</h2>
-        <div class="flex flex-wrap gap-1 bg-obsidian/80 p-1 rounded-xl border border-white/10">
-          <button type="button" data-subtab="upload" onclick="switchSourceTab('upload')" class="source-tab flex-1 py-2 px-2 rounded-lg text-xs font-semibold bg-violet-600 text-white">Upload</button>
-          <button type="button" data-subtab="link" onclick="switchSourceTab('link')" class="source-tab flex-1 py-2 px-2 rounded-lg text-xs font-semibold text-gray-300">Link Auto</button>
-          <button type="button" data-subtab="stock" onclick="switchSourceTab('stock')" class="source-tab flex-1 py-2 px-2 rounded-lg text-xs font-semibold text-gray-300">Stock</button>
-          <button type="button" data-subtab="transcript" onclick="switchSourceTab('transcript')" class="source-tab flex-1 py-2 px-2 rounded-lg text-xs font-semibold text-gray-300">Transcript</button>
-          <button type="button" data-subtab="brief" onclick="switchSourceTab('brief')" class="source-tab flex-1 py-2 px-2 rounded-lg text-xs font-semibold text-gray-300">News</button>
+  <main class="container">
+    <!-- ==================== STEP 1: SOURCE (Upload / Link / News ONLY) ==================== -->
+    <section id="stepPanel1">
+      <div class="card">
+        <div class="card-title"><span id="tS1Title">Step 1: Video Source &amp; Video News</span></div>
+        <div class="sub-tabs">
+          <button type="button" class="sub-tab active" data-sub="upload" onclick="switchSourceTab('upload')" id="tSubUpload">📤 Upload</button>
+          <button type="button" class="sub-tab" data-sub="link" onclick="switchSourceTab('link')" id="tSubLink">🔗 Link</button>
+          <button type="button" class="sub-tab" data-sub="news" onclick="switchSourceTab('news')" id="tSubNews">📺 News</button>
         </div>
 
-        <div id="tabPanelUpload" class="tab-panel space-y-3">
-          <div class="relative flex flex-col items-center justify-center w-full border-2 border-dashed border-white/15 rounded-2xl p-6 bg-obsidian/60 text-center overflow-hidden">
-            <input id="localVideoInput" type="file" accept="video/*,.mp4,.mov,.mkv,.webm,.3gp" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onchange="handleLocalVideoUpload(event)" />
-            <div class="w-12 h-12 rounded-2xl bg-violet-500/15 text-violet-300 flex items-center justify-center text-xl mb-2 pointer-events-none"><i class="fa-solid fa-film"></i></div>
-            <span class="text-sm font-semibold text-white pointer-events-none">ဖုန်းထဲမှ Video ရွေးချယ်တင်ရန်</span>
-            <span class="text-xs text-gray-400 mt-1 font-myanmar pointer-events-none">MP4, MOV, MKV, WebM ဖိုင်များ တိုက်ရိုက်တင်နိုင်ပါသည်။</span>
+        <!-- Upload -->
+        <div id="paneUpload">
+          <div class="dropzone">
+            <input id="localVideoInput" type="file" accept="video/*,.mp4,.mov,.mkv,.webm,.3gp" onchange="handleLocalVideoUpload(event)" />
+            <div style="font-size:32px; margin-bottom:6px;">🎬</div>
+            <div style="font-weight:700; font-size:14px;" id="tUploadTitle">ဖုန်းထဲမှ Video ရွေးချယ်တင်ရန်</div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:4px;" id="tUploadSub">MP4, MOV, MKV, WebM — ဗီဒီယိုအရှည်အားလုံး တင်နိုင်ပါသည်</div>
           </div>
-          <div id="uploadedFileInfo" class="hidden rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-3 py-2 text-xs text-emerald-300 flex justify-between items-center">
-            <span id="uploadedFileName" class="truncate font-mono"></span>
-            <button type="button" onclick="clearLocalVideo()" class="text-red-300 font-semibold">Remove</button>
-          </div>
-        </div>
-
-        <div id="tabPanelLink" class="tab-panel hidden space-y-3">
-          <div class="flex flex-col sm:flex-row gap-2">
-            <input id="sourceLinkInput" type="url" placeholder="Bilibili / RedNote / YouTube / TikTok Link..." class="flex-1 px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-white" />
-            <button type="button" id="dlLinkBtn" onclick="handleLinkFetch()" class="px-4 py-2.5 rounded-xl bg-violet-600 text-xs font-bold text-white shrink-0">⬇ Auto Download</button>
-          </div>
-          <button type="button" onclick="document.getElementById('cookiesBox').classList.toggle('hidden')" class="text-[11px] text-gray-400 underline">+ Cookies ထည့်ရန် (Optional)</button>
-          <div id="cookiesBox" class="hidden"><textarea id="cookiesInput" rows="2" placeholder="cookies.txt စာသား..." class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-[11px] font-mono text-white"></textarea></div>
-          <div id="dlProgWrap" class="hidden rounded-xl bg-obsidian border border-white/10 p-3 space-y-1.5 text-xs">
-            <div class="flex justify-between"><span id="dlProgText" class="text-gray-200 font-myanmar">Starting...</span><span id="dlProgPct" class="font-mono text-violet-300 font-bold">0%</span></div>
-            <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden"><div id="dlProgBar" class="h-full w-0 bg-gradient-to-r from-violet-500 to-emerald-400 transition-all duration-300"></div></div>
-            <div id="linkMetaResult" class="hidden pt-1"></div>
+          <div id="uploadedFileInfo" class="hidden prog-box" style="display:flex; justify-content:space-between; align-items:center;">
+            <span id="uploadedFileName" style="font-weight:700; color:var(--emerald);"></span>
+            <button type="button" class="btn-sub" onclick="clearLocalVideo()">Remove</button>
           </div>
         </div>
 
-        <div id="tabPanelStock" class="tab-panel hidden space-y-3">
-          <div class="flex gap-2">
-            <input id="stockQueryInput" type="text" placeholder="Pixabay Stock Video ရှာရန် (e.g. city night, football)..." class="flex-1 px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white" />
-            <button type="button" onclick="searchStockClips()" class="px-4 py-2 rounded-xl bg-violet-600 text-xs font-bold text-white">🔍 Search</button>
+        <!-- Link -->
+        <div id="paneLink" class="hidden">
+          <div style="display:flex; gap:8px; margin-bottom:8px;">
+            <input id="sourceLinkInput" class="input" type="url" placeholder="Bilibili / RedNote / YouTube / TikTok Link..." />
+            <button type="button" id="dlLinkBtn" class="btn-gold" style="width:auto; white-space:nowrap;" onclick="handleLinkFetch()">⬇ Download</button>
           </div>
-          <div id="stockResults" class="grid grid-cols-2 gap-2.5"></div>
-        </div>
-
-        <div id="tabPanelTranscript" class="tab-panel hidden space-y-3">
-          <textarea id="transcriptInput" rows="4" placeholder="Subtitle / Transcript စာသား Paste လုပ်ပါ..." oninput="saveProjectDraft()" class="w-full px-3 py-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-white font-myanmar"></textarea>
-        </div>
-
-        <div id="tabPanelBrief" class="tab-panel hidden space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 bg-obsidian/90 border border-white/10 rounded-xl p-2.5">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <input id="briefDateInput" type="date" onchange="fetchDailyBriefLive(true)" class="bg-panel border border-white/15 rounded-lg px-2 py-1 text-xs text-white" />
-              <button type="button" onclick="fetchDailyBriefLive(true)" class="px-2.5 py-1 rounded-lg bg-violet-600 text-xs font-bold">Update</button>
-              <button type="button" onclick="translateNewsToBurmese()" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-xs font-bold">🇲🇲 မြန်မာပြန်</button>
-            </div>
-            <span id="briefApiModeBadge" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/10">Ready</span>
+          <button type="button" class="btn-sub" style="font-size:11px;" onclick="document.getElementById('cookiesBox').classList.toggle('hidden')">+ Cookies (Optional)</button>
+          <div id="cookiesBox" class="hidden" style="margin-top:8px;">
+            <textarea id="cookiesInput" class="textarea" rows="2" placeholder="cookies.txt..."></textarea>
           </div>
-          <div id="briefCategoryPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
-          <div id="briefCardsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[360px] overflow-y-auto"></div>
+          <div id="dlProgWrap" class="hidden prog-box">
+            <div style="display:flex; justify-content:space-between;"><span id="dlProgText">Starting...</span><strong id="dlProgPct" style="color:var(--gold-bright);">0%</strong></div>
+            <div class="prog-track"><div id="dlProgBar" class="prog-fill"></div></div>
+            <div id="linkMetaResult" class="hidden" style="margin-top:8px;"></div>
+          </div>
         </div>
 
-        <button type="button" onclick="switchStep(2)" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">Next: Step 2 (Script &amp; Voice) ➔</button>
+        <!-- Video News -->
+        <div id="paneNews" class="hidden">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+            <input id="briefDateInput" class="input" type="date" style="width:auto;" onchange="fetchVideoNews(true)" />
+            <button type="button" class="btn-sub" onclick="fetchVideoNews(true)">🔄 Update</button>
+            <button type="button" class="btn-sub" onclick="translateNewsTitles()">🌐 Translate</button>
+          </div>
+          <div id="newsCatPills" class="pills"></div>
+          <div id="newsDownloadProg" class="hidden prog-box">
+            <div style="display:flex; justify-content:space-between;"><span id="ndProgText">Downloading Video News...</span><strong id="ndProgPct">0%</strong></div>
+            <div class="prog-track"><div id="ndProgBar" class="prog-fill"></div></div>
+          </div>
+          <div id="videoNewsGrid" class="news-grid"></div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <button type="button" class="btn-gold" onclick="switchStep(2)" id="tNextStep2">Next: 2 Script ➔</button>
+        </div>
       </div>
-    </div>
+    </section>
 
-    <!-- STEP 2: SCRIPT & VOICE -->
-    <div id="stepPanel2" class="step-panel hidden space-y-4">
-      <div class="bg-panel border border-violet-500/30 rounded-2xl p-4 space-y-3.5 shadow-xl">
-        <div class="flex justify-between items-center">
-          <h2 class="text-sm sm:text-base font-bold text-white"><i class="fa-solid fa-wand-magic-sparkles text-violet-400 mr-1.5"></i> Step 2: Mode, Language &amp; AI Script</h2>
-          <button type="button" onclick="document.getElementById('keysDrawer').classList.toggle('hidden')" class="px-2.5 py-1 rounded-lg bg-obsidian border border-white/15 text-[11px] text-gray-300">⚙️ API Keys (<span id="apiCountText">0/3</span>)</button>
+    <!-- ==================== STEP 2: SCRIPT (Full Length Chunked Audio AI) ==================== -->
+    <section id="stepPanel2" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span id="tS2Title">Step 2: Audio Listening &amp; Full Script</span>
+          <button type="button" class="btn-sub" onclick="document.getElementById('keysDrawer').classList.toggle('hidden')">⚙️ Keys (<span id="apiCountText">0/2</span>)</button>
         </div>
 
-        <!-- Hidden Compact API Keys Drawer -->
-        <div id="keysDrawer" class="hidden bg-obsidian border border-violet-500/30 rounded-xl p-3 space-y-2 text-xs">
-          <div class="flex justify-between text-[11px] text-gray-400"><span>တစ်ခါထည့်ထားရုံဖြင့် Auto Save ပေးပါမည်။</span><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-violet-300 underline">Get Gemini Key ↗</a></div>
-          <input id="keyGemini" type="password" placeholder="1. Gemini API Key (AIza...)" oninput="saveAllKeys()" class="w-full px-3 py-1.5 rounded-lg bg-panel border border-white/15 font-mono text-white" />
-          <input id="keyGroq" type="password" placeholder="2. Groq API Key (gsk_... Optional Whisper/Backup)" oninput="saveAllKeys()" class="w-full px-3 py-1.5 rounded-lg bg-panel border border-white/15 font-mono text-white" />
-          <input id="keyPixabay" type="password" placeholder="3. Pixabay API Key (Optional Stock)" oninput="saveAllKeys()" class="w-full px-3 py-1.5 rounded-lg bg-panel border border-white/15 font-mono text-white" />
-        </div>
-
-        <!-- Keyless Movie Lookup -->
-        <div class="bg-obsidian/80 border border-white/10 rounded-xl p-3 space-y-2">
-          <label class="text-[11px] text-emerald-300 font-semibold block">🎬 Movie / Series Lookup (API Key မလို)</label>
-          <div class="flex gap-2">
-            <input id="movieQueryInput" type="text" placeholder="English နာမည် (ဥပမာ - Inception, Squid Game)..." class="flex-1 px-3 py-1.5 rounded-lg bg-panel border border-white/15 text-xs text-white" />
-            <button type="button" onclick="fetchMovieLookup()" class="px-3 py-1.5 rounded-lg bg-violet-600 text-xs font-bold text-white">Search</button>
+        <div id="keysDrawer" class="hidden prog-box" style="margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); margin-bottom:6px;">
+            <span>Auto-Saved in Browser</span>
+            <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--gold-bright);">Get Gemini Key ↗</a>
           </div>
-          <div id="movieResultBox" class="hidden flex gap-3 items-start pt-2 border-t border-white/10">
-            <img id="moviePoster" class="w-12 h-16 rounded object-cover hidden" alt="Poster" />
-            <div class="text-[11px] space-y-1"><div id="movieTitle" class="font-bold text-emerald-300"></div><div id="movieCast" class="text-gray-300"></div></div>
-          </div>
+          <input id="keyGemini" type="password" class="input" style="margin-bottom:6px;" placeholder="1. Gemini API Key (AIza...)" oninput="saveAllKeys()" />
+          <input id="keyGroq" type="password" class="input" placeholder="2. Groq API Key (gsk_... Fast Whisper &amp; Backup)" oninput="saveAllKeys()" />
         </div>
 
-        <!-- 3 Recap Modes -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <button type="button" data-mode="story" onclick="selectRecapMode('story')" class="mode-btn p-2.5 rounded-xl border border-white/15 bg-obsidian text-left text-xs"><div class="font-bold">📖 Story Recap</div><div class="text-[10px] text-gray-400">ဇာတ်လမ်းအကျဉ်းပြန်ပြော</div></button>
-          <button type="button" data-mode="dubbing" onclick="selectRecapMode('dubbing')" class="mode-btn p-2.5 rounded-xl border border-white/15 bg-obsidian text-left text-xs"><div class="font-bold">🎙️ Dubbing Recap</div><div class="text-[10px] text-gray-400">အသံတစ်မျိုးတည်း Dub</div></button>
-          <button type="button" data-mode="character" onclick="selectRecapMode('character')" class="mode-btn p-2.5 rounded-xl border border-violet-500 bg-violet-600/25 text-left text-xs"><div class="font-bold text-violet-200">🎭 Real Character</div><div class="text-[10px] text-violet-300">Auto / Manual ခွဲပြော</div></button>
+        <div class="grid-3" style="margin-bottom:12px;">
+          <button type="button" class="mode-card" data-mode="story" onclick="selectRecapMode('story')"><strong id="tModeStory">📖 Story Recap</strong><div style="font-size:11px;color:var(--text-muted);margin-top:3px;">Narrator Summary</div></button>
+          <button type="button" class="mode-card" data-mode="dubbing" onclick="selectRecapMode('dubbing')"><strong id="tModeDub">🎙️ Dubbing Recap</strong><div style="font-size:11px;color:var(--text-muted);margin-top:3px;">Single Voice Dub</div></button>
+          <button type="button" class="mode-card active" data-mode="character" onclick="selectRecapMode('character')"><strong id="tModeChar">🎭 Real Character</strong><div style="font-size:11px;color:var(--text-muted);margin-top:3px;">Auto / Manual Speakers</div></button>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="grid-2" style="margin-bottom:12px;">
           <div>
-            <label class="text-[11px] text-gray-400 block mb-1">မူရင်းဇာတ်ကား ဘာသာစကား</label>
-            <select id="sourceLangSelect" onchange="saveProjectDraft()" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white">
+            <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:4px;" id="tSrcLangLbl">Video Language</label>
+            <select id="sourceLangSelect" class="select" onchange="saveProjectDraft()">
               <option value="Chinese">🇨🇳 Chinese</option><option value="English">🇺🇸 English</option><option value="Japanese">🇯🇵 Japanese</option>
-              <option value="Thai">🇹🇭 Thai</option><option value="Korean">🇰🇷 Korean</option><option value="Hindi">🇮🇳 Hindi</option><option value="Auto Detect">🌐 Auto</option>
+              <option value="Khmer">🇰🇭 Khmer</option><option value="Thai">🇹🇭 Thai</option><option value="Korean">🇰🇷 Korean</option>
+              <option value="Hindi">🇮🇳 Hindi</option><option value="Auto Detect">🌐 Auto Detect</option>
             </select>
           </div>
           <div>
-            <label class="text-[11px] text-emerald-300 font-semibold block mb-1">ပြန်ထုတ်မည့် ဘာသာစကား</label>
-            <select id="targetLangSelect" onchange="saveProjectDraft()" class="w-full px-3 py-2 rounded-xl bg-obsidian border border-emerald-500/40 text-xs text-white">
-              <option value="my">🇲🇲 Myanmar</option><option value="en">🇺🇸 English</option><option value="th">🇹🇭 Thai</option>
-              <option value="zh">🇨🇳 Chinese</option><option value="ja">🇯🇵 Japanese</option><option value="ko">🇰🇷 Korean</option><option value="hi">🇮🇳 Hindi</option>
+            <label style="font-size:11px; color:var(--gold-bright); font-weight:700; display:block; margin-bottom:4px;" id="tOutLangLbl">Output Script &amp; Voice Language</label>
+            <select id="targetLangSelect" class="select" onchange="saveProjectDraft()">
+              <option value="my">🇲🇲 Myanmar</option><option value="en">🇺🇸 English</option><option value="ja">🇯🇵 Japanese</option>
+              <option value="km">🇰🇭 Khmer</option><option value="th">🇹🇭 Thai</option><option value="ko">🇰🇷 Korean</option><option value="hi">🇮🇳 Hindi</option>
             </select>
           </div>
         </div>
 
-        <button type="button" id="aiAnalyzeBtn" onclick="analyzeVideoToScript()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-xs font-bold text-white shadow-lg">
-          🎧 Video အသံနားထောင်ပြီး Script (Speaker 1, 2, 3) ထုတ်မယ်
-        </button>
+        <button type="button" id="aiAnalyzeBtn" class="btn-gold" onclick="analyzeVideoToScript()">🎧 Video အသံနားထောင်ပြီး Script အကုန်ထုတ်မယ်</button>
 
-        <!-- Background AI Progress Bar -->
-        <div id="aiProgWrap" class="hidden rounded-xl bg-obsidian border border-violet-500/30 p-3 space-y-1.5 text-xs">
-          <div class="flex justify-between"><span id="aiProgText" class="text-violet-200 font-myanmar">Starting...</span><span id="aiProgPct" class="font-mono text-emerald-300 font-bold">0%</span></div>
-          <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden"><div id="aiProgBar" class="h-full w-0 bg-gradient-to-r from-violet-500 to-emerald-400 transition-all duration-300"></div></div>
+        <div id="aiProgWrap" class="hidden prog-box">
+          <div style="display:flex; justify-content:space-between;"><span id="aiProgText">Starting...</span><strong id="aiProgPct" style="color:var(--gold-bright);">0%</strong></div>
+          <div class="prog-track"><div id="aiProgBar" class="prog-fill"></div></div>
         </div>
       </div>
 
-      <!-- Script List -->
-      <div class="bg-panel border border-white/10 rounded-2xl p-4 space-y-3 shadow-xl">
-        <div class="flex justify-between items-center">
-          <h3 class="text-sm font-bold text-white">📝 Script <span class="text-[10px] text-emerald-400">(Auto-Saved)</span></h3>
-          <button type="button" onclick="addScene()" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-[11px] font-bold">+ Scene</button>
+      <!-- Full Generated Script (Revealed when 100%) -->
+      <div class="card">
+        <div class="card-title">
+          <span id="tScriptListTitle">📝 Full Script (Auto-Saved)</span>
+          <button type="button" class="btn-sub" onclick="addScene()">+ Scene</button>
         </div>
-        <div id="scenesList" class="space-y-2.5"></div>
+        <div id="scenesList"></div>
+        <button type="button" class="btn-gold" style="margin-top:8px;" onclick="switchStep(3)" id="tNextStep3">Next: 3 Voice ➔</button>
       </div>
+    </section>
 
-      <!-- Voice Picker Right Below Script -->
-      <div class="bg-panel border border-emerald-500/30 rounded-2xl p-4 space-y-3 shadow-xl">
-        <div class="flex flex-wrap justify-between items-center gap-2">
-          <h3 class="text-sm font-bold text-white"><i class="fa-solid fa-microphone-lines text-emerald-400 mr-1.5"></i> Voice ရွေးချယ်ရန်</h3>
-          <div id="autoManualToggleBox" class="flex bg-obsidian rounded-lg p-0.5 border border-white/10 text-[11px]">
-            <button type="button" id="btnVoiceAuto" onclick="setCharacterVoiceMode('auto')" class="px-2.5 py-1 rounded-md bg-violet-600 text-white font-bold">🤖 Auto</button>
-            <button type="button" id="btnVoiceManual" onclick="setCharacterVoiceMode('manual')" class="px-2.5 py-1 rounded-md text-gray-300 font-bold">🎛️ Manual</button>
+    <!-- ==================== STEP 3: VOICE ==================== -->
+    <section id="stepPanel3" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span id="tS3Title">Step 3: Speaker Voice Selection</span>
+          <div id="autoManualToggleBox" style="display:flex; gap:4px;">
+            <button type="button" id="btnVoiceAuto" class="pill active" onclick="setCharacterVoiceMode('auto')">🤖 Auto</button>
+            <button type="button" id="btnVoiceManual" class="pill" onclick="setCharacterVoiceMode('manual')">🎛️ Manual</button>
           </div>
         </div>
-        <div id="singleVoiceBox" class="hidden flex gap-2">
-          <select id="singleVoiceSelect" class="flex-1 px-3 py-2 rounded-xl bg-obsidian border border-white/15 text-xs text-white"></select>
-          <button type="button" onclick="testVoiceProfile(document.getElementById('singleVoiceSelect').value)" class="px-3 py-2 rounded-xl bg-white/10 text-xs font-bold">🔊 Test</button>
-        </div>
-        <div id="speakerMapperBox" class="space-y-2"></div>
 
-        <button type="button" id="renderVoiceBtn" onclick="renderVoiceoverAudio()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
-          🎙️ Voiceover Audio (.MP3) ထုတ်မယ်
-        </button>
-
-        <div id="voiceProgWrap" class="hidden rounded-xl bg-obsidian border border-emerald-500/30 p-3 space-y-1.5 text-xs">
-          <div class="flex justify-between"><span id="voiceProgText" class="text-emerald-200 font-myanmar">Generating...</span><span id="voiceProgPct" class="font-mono text-emerald-300 font-bold">0%</span></div>
-          <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden"><div id="voiceProgBar" class="h-full w-0 bg-gradient-to-r from-emerald-500 to-violet-500 transition-all duration-300"></div></div>
+        <div id="singleVoiceBox" class="hidden" style="display:flex; gap:8px; margin-bottom:12px;">
+          <select id="singleVoiceSelect" class="select"></select>
+          <button type="button" class="btn-sub" onclick="testVoiceProfile(document.getElementById('singleVoiceSelect').value)">🔊 Test</button>
         </div>
 
-        <div id="voicePlayerBox" class="hidden space-y-2 pt-2 border-t border-white/10">
-          <audio id="dubbedAudioPlayer" controls class="w-full"></audio>
-          <a id="dlDubbedMp3" download="shwe_nandar_voiceover.mp3" class="inline-block text-xs text-emerald-300 underline font-bold">⬇ Voiceover MP3 Download ဆွဲမည်</a>
+        <div id="speakerMapperBox" style="margin-bottom:12px;"></div>
+
+        <button type="button" id="renderVoiceBtn" class="btn-gold" onclick="renderVoiceoverAudio()">🎙️ Voiceover Audio (.MP3) ထုတ်မယ်</button>
+
+        <div id="voiceProgWrap" class="hidden prog-box">
+          <div style="display:flex; justify-content:space-between;"><span id="voiceProgText">Generating...</span><strong id="voiceProgPct" style="color:var(--gold-bright);">0%</strong></div>
+          <div class="prog-track"><div id="voiceProgBar" class="prog-fill"></div></div>
         </div>
 
-        <button type="button" onclick="switchStep(3)" class="w-full py-2.5 rounded-xl bg-violet-600/80 hover:bg-violet-600 text-xs font-bold text-white">Next: Step 3 (Viral Kit &amp; Export) ➔</button>
+        <div id="voicePlayerBox" class="hidden" style="margin-top:12px;">
+          <audio id="dubbedAudioPlayer" controls style="width:100%; margin-bottom:8px;"></audio>
+          <a id="dlDubbedMp3" download="shwe_nandar_voiceover.mp3" style="color:var(--gold-bright); font-weight:700; font-size:13px;">⬇ Download Voiceover (.MP3)</a>
+        </div>
+
+        <div style="margin-top:14px;">
+          <button type="button" class="btn-sub" style="width:100%;" onclick="switchStep(4)" id="tNextStep4">Next: 4 Editing &amp; Export ➔</button>
+        </div>
       </div>
-    </div>
+    </section>
 
-    <!-- STEP 3: VIRAL TOOLS & FINAL VIDEO EXPORT -->
-    <div id="stepPanel3" class="step-panel hidden space-y-4">
-      <!-- Viral Titles, Hooks, Thumbnail Texts & Hashtags -->
-      <div class="bg-panel border border-violet-500/30 rounded-2xl p-4 space-y-3 shadow-xl">
-        <h2 class="text-sm sm:text-base font-bold text-white">🔥 Viral Title, Hook &amp; Thumbnail Kit</h2>
-        <p class="text-xs text-gray-400 font-myanmar">TikTok / YouTube / Facebook တွင် View တက်စေမည့် ခေါင်းစဉ်၊ အဖွင့် Hook နှင့် Hashtags များ Auto ထုတ်ပေးပါမည်။</p>
-        <button type="button" id="viralBtn" onclick="generateViralKit()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 text-xs font-bold text-white">⚡ Generate Viral Titles &amp; Hooks</button>
-        <div id="viralResultBox" class="hidden space-y-3 text-xs pt-2"></div>
+    <!-- ==================== STEP 4: EDITING & EXPORT ==================== -->
+    <section id="stepPanel4" class="hidden">
+      <div class="card">
+        <div class="card-title"><span id="tS4Title">Step 4: Editing, Viral Kit &amp; Final Export</span></div>
+
+        <div class="grid-3" style="margin-bottom:10px;">
+          <button type="button" class="mode-card active" data-ratio="16:9" onclick="setExportRatio('16:9')"><strong>16:9</strong> YouTube</button>
+          <button type="button" class="mode-card" data-ratio="9:16" onclick="setExportRatio('9:16')"><strong>9:16</strong> TikTok</button>
+          <button type="button" class="mode-card" data-ratio="1:1" onclick="setExportRatio('1:1')"><strong>1:1</strong> Square</button>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:12px; font-size:12px;">
+          <label class="mode-card" style="display:flex; align-items:center; gap:6px;"><input id="expZoom" type="checkbox" checked /> Zoom 108%</label>
+          <label class="mode-card" style="display:flex; align-items:center; gap:6px;"><input id="expFlip" type="checkbox" /> Mirror Flip</label>
+          <label class="mode-card" style="display:flex; align-items:center; gap:6px;"><input id="expColor" type="checkbox" checked /> Color Grade</label>
+        </div>
+
+        <button type="button" id="exportMp4Btn" class="btn-gold" onclick="exportFinalVideo()">🚀 Export Final Video (.MP4)</button>
+
+        <div id="expProgWrap" class="hidden prog-box">
+          <div style="display:flex; justify-content:space-between;"><span id="expProgText">Rendering...</span><strong id="expProgPct" style="color:var(--gold-bright);">0%</strong></div>
+          <div class="prog-track"><div id="expProgBar" class="prog-fill"></div></div>
+        </div>
+
+        <div id="finalVideoBox" class="hidden" style="margin-top:10px;">
+          <a id="dlFinalMp4" download="ShweNandarEaint_Recap.mp4" class="btn-gold" style="display:block; text-align:center; text-decoration:none;">⬇ Download Final Video (.MP4)</a>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <button type="button" class="btn-sub" style="flex:1;" onclick="downloadSrtFile()">📄 Download .SRT</button>
+          <button type="button" id="viralBtn" class="btn-sub" style="flex:1;" onclick="generateViralKit()">🔥 Viral Titles &amp; Hooks</button>
+        </div>
+        <div id="viralResultBox" class="hidden prog-box" style="margin-top:10px;"></div>
       </div>
-
-      <!-- Real Final MP4 Video Export -->
-      <div class="bg-panel border border-emerald-500/30 rounded-2xl p-4 space-y-3 shadow-xl">
-        <h2 class="text-sm sm:text-base font-bold text-white">🎬 Final Recap Video Export (.MP4)</h2>
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" data-ratio="16:9" onclick="setExportRatio('16:9')" class="ratio-btn py-2 rounded-xl text-xs font-bold border border-violet-500 bg-violet-600/30 text-white">16:9 YouTube</button>
-          <button type="button" data-ratio="9:16" onclick="setExportRatio('9:16')" class="ratio-btn py-2 rounded-xl text-xs font-bold border border-white/15 bg-obsidian text-gray-300">9:16 TikTok</button>
-          <button type="button" data-ratio="1:1" onclick="setExportRatio('1:1')" class="ratio-btn py-2 rounded-xl text-xs font-bold border border-white/15 bg-obsidian text-gray-300">1:1 Square</button>
-        </div>
-        <div class="grid grid-cols-3 gap-2 text-xs">
-          <label class="flex items-center justify-center gap-1.5 py-2 rounded-xl bg-obsidian border border-white/10"><input id="expZoom" type="checkbox" checked />Zoom 108%</label>
-          <label class="flex items-center justify-center gap-1.5 py-2 rounded-xl bg-obsidian border border-white/10"><input id="expFlip" type="checkbox" />Mirror</label>
-          <label class="flex items-center justify-center gap-1.5 py-2 rounded-xl bg-obsidian border border-white/10"><input id="expColor" type="checkbox" checked />Color Grade</label>
-        </div>
-
-        <button type="button" id="exportMp4Btn" onclick="exportFinalVideo()" class="w-full py-3 rounded-xl bg-gradient-to-r from-violet-600 to-emerald-600 text-xs font-bold text-white shadow-lg">
-          🚀 Render &amp; Export Final MP4 Video (Auto Audio-Video Sync)
-        </button>
-
-        <div id="expProgWrap" class="hidden rounded-xl bg-obsidian border border-emerald-500/30 p-3 space-y-1.5 text-xs">
-          <div class="flex justify-between"><span id="expProgText" class="text-emerald-200 font-myanmar">Rendering...</span><span id="expProgPct" class="font-mono text-emerald-300 font-bold">0%</span></div>
-          <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden"><div id="expProgBar" class="h-full w-0 bg-gradient-to-r from-violet-500 to-emerald-400 transition-all duration-300"></div></div>
-        </div>
-
-        <div id="finalVideoBox" class="hidden space-y-2 pt-2 border-t border-white/10">
-          <a id="dlFinalMp4" download="ShweNandarEaint_Recap.mp4" class="block text-center py-2.5 rounded-xl bg-emerald-600 text-xs font-bold text-white">⬇ Download Final MP4 Video</a>
-        </div>
-
-        <button type="button" onclick="downloadSrtFile()" class="w-full py-2 rounded-xl bg-white/10 text-xs font-bold text-gray-200">📄 Download Subtitles (.SRT)</button>
-      </div>
-    </div>
+    </section>
   </main>
 
-  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
   <audio id="testAudioPlayer" class="hidden"></audio>
 
   <script>
-    const KEYS_STORAGE = 'sne_keys_v4';
-    const DRAFT_STORAGE = 'sne_draft_v4';
-    const ACTIVE_JOBS_KEY = 'sne_active_jobs_v4';
+    const I18N = {
+      my: { sub: 'Movie Recap Studio', s1: '1 Source', s2: '2 Script', s3: '3 Voice', s4: '4 Editing', up: '📤 Upload', lk: '🔗 Link', nw: '📺 News', upT: 'ဖုန်းထဲမှ Video ရွေးချယ်တင်ရန်', genScript: '🎧 Video အသံနားထောင်ပြီး Script အကုန်ထုတ်မယ်', genVoice: '🎙️ Voiceover Audio (.MP3) ထုတ်မယ်', expVid: '🚀 Final Video (.MP4) ထုတ်မယ်' },
+      en: { sub: 'Movie Recap Studio', s1: '1 Source', s2: '2 Script', s3: '3 Voice', s4: '4 Editing', up: '📤 Upload', lk: '🔗 Link', nw: '📺 News', upT: 'Select Video from Device', genScript: '🎧 Listen Audio & Extract Full Script', genVoice: '🎙️ Generate Voiceover (.MP3)', expVid: '🚀 Export Final Video (.MP4)' },
+      ja: { sub: '映画要約スタジオ', s1: '1 素材', s2: '2 台本', s3: '3 音声', s4: '4 編集', up: '📤 アップロード', lk: '🔗 リンク', nw: '📺 ニュース', upT: '端末から動画を選択', genScript: '🎧 音声を解析して台本を作成', genVoice: '🎙️ 音声 (.MP3) を生成', expVid: '🚀 最終動画 (.MP4) を書き出す' },
+      km: { sub: 'ស្ទូឌីយោសង្ខេបរឿង', s1: '1 ប្រភព', s2: '2 អត្ថបទ', s3: '3 សំឡេង', s4: '4 កែសម្រួល', up: '📤 បង្ហោះ', lk: '🔗 តំណភ្ជាប់', nw: '📺 ព័ត៌មាន', upT: 'ជ្រើសរើសវីដេអូពីទូរស័ព្ទ', genScript: '🎧 ស្តាប់សំឡេង និងបង្កើតអត្ថបទពេញ', genVoice: '🎙️ បង្កើតសំឡេង (.MP3)', expVid: '🚀 នាំចេញវីដេអូ (.MP4)' },
+      th: { sub: 'สตูดิโอสรุปหนัง', s1: '1 แหล่งที่มา', s2: '2 บทพากย์', s3: '3 เสียง', s4: '4 ตัดต่อ', up: '📤 อัปโหลด', lk: '🔗 ลิงก์', nw: '📺 ข่าววิดีโอ', upT: 'เลือกวิดีโอจากเครื่อง', genScript: '🎧 ฟังเสียงและสร้างสคริปต์ทั้งหมด', genVoice: '🎙️ สร้างเสียงพากย์ (.MP3)', expVid: '🚀 ส่งออกวิดีโอ (.MP4)' },
+      ko: { sub: '영화 요약 스튜디오', s1: '1 소스', s2: '2 대본', s3: '3 음성', s4: '4 편집', up: '📤 업로드', lk: '🔗 링크', nw: '📺 뉴스', upT: '기기에서 동영상 선택', genScript: '🎧 오디오 분석 및 전체 대본 생성', genVoice: '🎙️ 음성 (.MP3) 생성', expVid: '🚀 최종 영상 (.MP4) 내보내기' },
+      hi: { sub: 'मूवी रीकैप स्टूडियो', s1: '1 स्रोत', s2: '2 स्क्रिप्ट', s3: '3 आवाज़', s4: '4 एडिटिंग', up: '📤 अपलोड', lk: '🔗 लिंक', nw: '📺 न्यूज़', upT: 'फोन से वीडियो चुनें', genScript: '🎧 ऑडियो सुनकर पूरी स्क्रिप्ट बनाएं', genVoice: '🎙️ वॉइसओवर (.MP3) बनाएं', expVid: '🚀 फाइनल वीडियो (.MP4) एक्सपोर्ट करें' }
+    };
 
     const VOICE_OPTIONS = [
-      { id: 'male_normal', label: 'Male Normal (ယောက်ျား-ပုံမှန်)' }, { id: 'male_deep', label: 'Male Deep (ယောက်ျား-အသံဩ)' },
-      { id: 'male_young', label: 'Male Youth (ယောက်ျား-လူငယ်)' }, { id: 'female_normal', label: 'Female Normal (မိန်းမ-ပုံမှန်)' },
-      { id: 'female_young', label: 'Female Youth (မိန်းမ-လူငယ်)' }, { id: 'female_mature', label: 'Female Mature (မိန်းမ-လူကြီး)' },
-      { id: 'child_high', label: 'Child Voice (ကလေးအသံ)' }
+      { id: 'male_normal', label: 'Male Normal' }, { id: 'male_deep', label: 'Male Deep' },
+      { id: 'male_young', label: 'Male Youth' }, { id: 'female_normal', label: 'Female Normal' },
+      { id: 'female_young', label: 'Female Youth' }, { id: 'female_mature', label: 'Female Mature' },
+      { id: 'child_high', label: 'Child Voice' }
     ];
-    const BRIEF_CATS = [
-      { id: 'all', label: 'All' }, { id: 'movies', label: 'Movies' }, { id: 'world', label: 'World/Politics' },
-      { id: 'football', label: 'Football' }, { id: 'short-drama', label: 'Drama' }, { id: 'anime', label: 'Anime' },
-      { id: 'tech-ai', label: 'Tech' }, { id: 'finance', label: 'Finance' }, { id: 'combat-sports', label: 'Combat' }
+    const NEWS_CATS = [
+      { id: 'all', label: 'All News' }, { id: 'world', label: 'World / Politics' },
+      { id: 'football', label: 'Football / Sports' }, { id: 'movies', label: 'Movies' },
+      { id: 'tech-ai', label: 'Tech & AI' }, { id: 'combat-sports', label: 'UFC / Combat' }
     ];
 
-    let apiKeys = { gemini: '', groq: '', pixabay: '' };
-    let serverConfig = { gemini: false, groq: false, pixabay: false };
-    let movieContextText = '', recapMode = 'character', charVoiceMode = 'auto', activeBriefCat = 'all', exportRatio = '16:9';
-    let selectedLocalFile = null, currentServerVideoUrl = '', currentNewsItems = [];
-    let detectedSpeakers = [
-      { speaker_id: 'Speaker 1', role_desc: 'Lead Male', auto_profile: 'male_young' },
-      { speaker_id: 'Speaker 2', role_desc: 'Lead Female', auto_profile: 'female_young' }
-    ];
-    let speakerVoiceMap = { 'Speaker 1': 'male_young', 'Speaker 2': 'female_young' };
-    let scenes = [
-      { speaker: 'Speaker 1', videoStartSec: 0, durationSec: 4, original_line: 'Wait!', text: 'နေဦး... ဒီနေရာမှာ ဘာတွေဖြစ်နေတာလဲ?' },
-      { speaker: 'Speaker 2', videoStartSec: 8, durationSec: 4, original_line: 'Run!', text: 'ငါတို့ အခုချက်ချင်း ထွက်သွားမှ ဖြစ်မယ်!' }
-    ];
+    const KEYS_STORAGE = 'sne_keys_v5';
+    const DRAFT_STORAGE = 'sne_draft_v5';
+    const JOBS_STORAGE = 'sne_jobs_v5';
+    const THEME_STORAGE = 'sne_theme_v5';
+    const UI_LANG_STORAGE = 'sne_uilang_v5';
+
+    let apiKeys = { gemini: '', groq: '' }, serverConfig = { gemini: false, groq: false };
+    let recapMode = 'character', charVoiceMode = 'auto', activeNewsCat = 'all', exportRatio = '16:9';
+    let selectedLocalFile = null, currentServerVideoUrl = '', currentVideoNews = [];
+    let detectedSpeakers = [{ speaker_id: 'Speaker 1', role_desc: 'Lead', auto_profile: 'male_normal' }];
+    let speakerVoiceMap = { 'Speaker 1': 'male_normal' };
+    let scenes = [{ speaker: 'Speaker 1', videoStartSec: 0, durationSec: 4, original_line: '', text: 'Script ကို ဒီနေရာတွင် ပြင်ဆင်နိုင်ပါသည်။' }];
 
     const apiBase = () => window.location.protocol === 'file:' ? 'http://localhost:8000' : '';
     const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    function showToast(msg, type='info') {
-      const c = document.getElementById('toastContainer');
-      const cls = { success: 'bg-emerald-600', warn: 'bg-amber-600', error: 'bg-rose-600', info: 'bg-violet-600' };
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto px-3.5 py-2 rounded-xl text-xs text-white font-myanmar shadow-xl ${cls[type]||cls.info}`;
-      el.textContent = msg; c.appendChild(el); setTimeout(() => el.remove(), 3200);
+    function showToast(msg) {
+      const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+      document.body.appendChild(t); setTimeout(() => t.remove(), 3200);
+    }
+
+    function toggleTheme() {
+      const isDay = document.body.classList.toggle('day-mode');
+      document.getElementById('themeBtn').textContent = isDay ? '🌙 Night' : '☀️ Day';
+      localStorage.setItem(THEME_STORAGE, isDay ? 'day' : 'night');
+    }
+
+    function changeUiLang(lang) {
+      localStorage.setItem(UI_LANG_STORAGE, lang);
+      const t = I18N[lang] || I18N.my;
+      document.getElementById('uiSubtitle').textContent = t.sub;
+      document.getElementById('tabStep1').textContent = t.s1;
+      document.getElementById('tabStep2').textContent = t.s2;
+      document.getElementById('tabStep3').textContent = t.s3;
+      document.getElementById('tabStep4').textContent = t.s4;
+      document.getElementById('tSubUpload').textContent = t.up;
+      document.getElementById('tSubLink').textContent = t.lk;
+      document.getElementById('tSubNews').textContent = t.nw;
+      document.getElementById('tUploadTitle').textContent = t.upT;
+      document.getElementById('aiAnalyzeBtn').textContent = t.genScript;
+      document.getElementById('renderVoiceBtn').textContent = t.genVoice;
+      document.getElementById('exportMp4Btn').textContent = t.expVid;
     }
 
     function setProgress(prefix, pct, text) {
@@ -306,36 +403,24 @@
       document.getElementById(`${prefix}Text`).textContent = text;
     }
 
-    async function pollBackgroundJob(jobId, prefix, storageSlot, onDone, onError) {
-      saveActiveJob(storageSlot, jobId);
+    function saveActiveJob(slot, id) {
+      try { const j = JSON.parse(localStorage.getItem(JOBS_STORAGE) || '{}'); j[slot] = id; localStorage.setItem(JOBS_STORAGE, JSON.stringify(j)); } catch {}
+    }
+
+    async function pollBackgroundJob(jobId, prefix, slot, onDone, onErr) {
+      saveActiveJob(slot, jobId);
       const tick = async () => {
         try {
           const res = await fetch(`${apiBase()}/api/jobs/${jobId}`);
-          if (!res.ok) throw new Error('Job expired or server restarted');
+          if (!res.ok) throw new Error('Job expired');
           const job = await res.json();
           setProgress(prefix, job.percent || 0, job.step || 'Working...');
-          if (job.status === 'done') {
-            saveActiveJob(storageSlot, '');
-            onDone(job.result);
-          } else if (job.status === 'error') {
-            saveActiveJob(storageSlot, '');
-            onError(job.error || 'Job failed');
-          } else {
-            setTimeout(tick, 1200);
-          }
-        } catch (err) {
-          saveActiveJob(storageSlot, '');
-          onError(err.message);
-        }
+          if (job.status === 'done') { saveActiveJob(slot, ''); onDone(job.result); }
+          else if (job.status === 'error') { saveActiveJob(slot, ''); onErr(job.error || 'Error'); }
+          else setTimeout(tick, 1200);
+        } catch (e) { saveActiveJob(slot, ''); onErr(e.message); }
       };
       tick();
-    }
-
-    function saveActiveJob(slot, id) {
-      try {
-        const cur = JSON.parse(localStorage.getItem(ACTIVE_JOBS_KEY) || '{}');
-        cur[slot] = id; localStorage.setItem(ACTIVE_JOBS_KEY, JSON.stringify(cur));
-      } catch {}
     }
 
     async function checkServerHealth() {
@@ -344,12 +429,9 @@
         const r = await fetch(`${apiBase()}/api/health`);
         if (!r.ok) throw new Error();
         serverConfig = await r.json();
-        b.textContent = '🟢 Online';
-        b.className = 'px-2.5 py-1 rounded-full text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-        updateKeyCount();
+        b.textContent = '🟢 Online'; updateKeyCount();
       } catch {
-        b.textContent = '🟡 Waking Server...';
-        setTimeout(checkServerHealth, 4000);
+        b.textContent = '🟡 Waking...'; setTimeout(checkServerHealth, 4000);
       }
     }
 
@@ -357,16 +439,15 @@
       try { apiKeys = JSON.parse(localStorage.getItem(KEYS_STORAGE) || '{}'); } catch { apiKeys = {}; }
       document.getElementById('keyGemini').value = apiKeys.gemini || '';
       document.getElementById('keyGroq').value = apiKeys.groq || '';
-      document.getElementById('keyPixabay').value = apiKeys.pixabay || '';
       updateKeyCount();
     }
     function saveAllKeys() {
-      apiKeys = { gemini: document.getElementById('keyGemini').value.trim(), groq: document.getElementById('keyGroq').value.trim(), pixabay: document.getElementById('keyPixabay').value.trim() };
+      apiKeys = { gemini: document.getElementById('keyGemini').value.trim(), groq: document.getElementById('keyGroq').value.trim() };
       localStorage.setItem(KEYS_STORAGE, JSON.stringify(apiKeys)); updateKeyCount();
     }
     function updateKeyCount() {
-      const n = ['gemini', 'groq', 'pixabay'].filter(k => Boolean(apiKeys[k] || serverConfig[k])).length;
-      document.getElementById('apiCountText').textContent = `${n}/3`;
+      const n = ['gemini', 'groq'].filter(k => Boolean(apiKeys[k] || serverConfig[k])).length;
+      document.getElementById('apiCountText').textContent = `${n}/2`;
     }
 
     function saveProjectDraft() {
@@ -374,7 +455,6 @@
         localStorage.setItem(DRAFT_STORAGE, JSON.stringify({
           recapMode, sourceLang: document.getElementById('sourceLangSelect').value,
           targetLang: document.getElementById('targetLangSelect').value,
-          transcript: document.getElementById('transcriptInput').value,
           currentServerVideoUrl, detectedSpeakers, speakerVoiceMap, scenes
         }));
       } catch {}
@@ -385,7 +465,6 @@
         if (d.recapMode) recapMode = d.recapMode;
         if (d.sourceLang) document.getElementById('sourceLangSelect').value = d.sourceLang;
         if (d.targetLang) document.getElementById('targetLangSelect').value = d.targetLang;
-        if (d.transcript) document.getElementById('transcriptInput').value = d.transcript;
         if (d.currentServerVideoUrl) currentServerVideoUrl = d.currentServerVideoUrl;
         if (Array.isArray(d.detectedSpeakers)) detectedSpeakers = d.detectedSpeakers;
         if (d.speakerVoiceMap) speakerVoiceMap = d.speakerVoiceMap;
@@ -394,13 +473,13 @@
     }
 
     function switchStep(s) {
-      document.querySelectorAll('.step-panel').forEach((el, i) => el.classList.toggle('hidden', i + 1 !== s));
-      document.querySelectorAll('.step-tab').forEach(b => b.className = `step-tab flex-1 py-2 rounded-lg text-xs font-semibold ${Number(b.dataset.step) === s ? 'bg-violet-600 text-white' : 'text-gray-300'}`);
+      [1, 2, 3, 4].forEach(n => document.getElementById(`stepPanel${n}`).classList.toggle('hidden', n !== s));
+      document.querySelectorAll('.step-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.step) === s));
     }
     function switchSourceTab(t) {
-      const m = { upload: 'tabPanelUpload', link: 'tabPanelLink', stock: 'tabPanelStock', transcript: 'tabPanelTranscript', brief: 'tabPanelBrief' };
+      const m = { upload: 'paneUpload', link: 'paneLink', news: 'paneNews' };
       Object.entries(m).forEach(([k, id]) => document.getElementById(id).classList.toggle('hidden', k !== t));
-      document.querySelectorAll('.source-tab').forEach(b => b.className = `source-tab flex-1 py-2 px-2 rounded-lg text-xs font-semibold ${b.dataset.subtab === t ? 'bg-violet-600 text-white' : 'text-gray-300'}`);
+      document.querySelectorAll('.sub-tab').forEach(b => b.classList.toggle('active', b.dataset.sub === t));
     }
 
     function handleLocalVideoUpload(e) {
@@ -408,117 +487,83 @@
       selectedLocalFile = f; currentServerVideoUrl = '';
       document.getElementById('uploadedFileName').textContent = `${f.name} (${(f.size/1024/1024).toFixed(1)} MB)`;
       document.getElementById('uploadedFileInfo').classList.remove('hidden');
-      showToast('Video ဖိုင် ရွေးချယ်ပြီးပါပြီ!', 'success');
+      showToast('Video ရွေးချယ်ပြီးပါပြီ!');
     }
     function clearLocalVideo() { selectedLocalFile = null; document.getElementById('localVideoInput').value = ''; document.getElementById('uploadedFileInfo').classList.add('hidden'); }
 
-    async function handleLinkFetch() {
-      const url = document.getElementById('sourceLinkInput').value.trim(); if (!url) return showToast('Link ထည့်ပါ', 'warn');
-      document.getElementById('dlLinkBtn').disabled = true;
-      document.getElementById('linkMetaResult').classList.add('hidden');
-      setProgress('dlProg', 5, 'Server တွင် Download Job စတင်နေပါသည်...');
+    async function handleLinkFetch(overrideUrl = '', progPrefix = 'dlProg') {
+      const url = overrideUrl || document.getElementById('sourceLinkInput').value.trim();
+      if (!url) return showToast('Link ထည့်ပါ');
+      setProgress(progPrefix, 5, 'Video Download Job စတင်နေပါသည်...');
       try {
         const res = await fetch(`${apiBase()}/api/jobs/download-link`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, cookies_text: document.getElementById('cookiesInput').value }) });
         const { job_id } = await res.json();
-        pollBackgroundJob(job_id, 'dlProg', 'dl', (data) => {
-          document.getElementById('dlLinkBtn').disabled = false;
-          selectedLocalFile = null; currentServerVideoUrl = data.video_url;
-          if (data.subtitle_text) document.getElementById('transcriptInput').value = data.subtitle_text;
-          saveProjectDraft();
-          document.getElementById('linkMetaResult').innerHTML = `<a href="${apiBase()}${data.video_url}" download class="underline text-emerald-300 font-bold">✅ ${esc(data.title)} — MP4 သိမ်းမည်</a>`;
-          document.getElementById('linkMetaResult').classList.remove('hidden');
-          showToast('Auto Download ပြီးပါပြီ!', 'success');
-        }, (err) => { document.getElementById('dlLinkBtn').disabled = false; showToast(err, 'error'); });
-      } catch (e) { document.getElementById('dlLinkBtn').disabled = false; showToast(e.message, 'error'); }
+        pollBackgroundJob(job_id, progPrefix, 'dl', (data) => {
+          selectedLocalFile = null; currentServerVideoUrl = data.video_url; saveProjectDraft();
+          if (progPrefix === 'dlProg') {
+            document.getElementById('linkMetaResult').innerHTML = `<a href="${apiBase()}${data.video_url}" download style="color:var(--gold-bright);font-weight:700;">✅ ${esc(data.title)} — MP4 သိမ်းမည်</a>`;
+            document.getElementById('linkMetaResult').classList.remove('hidden');
+          }
+          showToast('✅ Video News / Link Download ပြီးပါပြီ! Step 2 သို့ သွားနိုင်ပါပြီ');
+        }, (err) => showToast('❌ ' + err));
+      } catch (e) { showToast(e.message); }
     }
 
-    async function searchStockClips() {
-      const q = document.getElementById('stockQueryInput').value.trim(); if (!q) return showToast('Keyword ထည့်ပါ', 'warn');
-      if (!apiKeys.pixabay && !serverConfig.pixabay) { switchStep(2); document.getElementById('keysDrawer').classList.remove('hidden'); return showToast('Pixabay Key ထည့်ပါ', 'warn'); }
-      try {
-        const res = await fetch(`${apiBase()}/api/stock-video?query=${encodeURIComponent(q)}&api_key=${encodeURIComponent(apiKeys.pixabay || '')}`);
-        const data = await res.json();
-        document.getElementById('stockResults').innerHTML = (data.clips || []).map(c => `<div class="rounded-xl bg-obsidian border border-white/10 overflow-hidden"><img src="${c.image}" class="w-full h-24 object-cover" /><div class="p-2 text-[11px] flex justify-between"><span>${c.duration}s</span><a href="${c.video_url}" target="_blank" class="text-emerald-300 font-bold">Open</a></div></div>`).join('');
-      } catch (e) { showToast(e.message, 'error'); }
+    // Video News
+    function renderNewsPills() {
+      document.getElementById('newsCatPills').innerHTML = NEWS_CATS.map(c => `<button type="button" class="pill ${c.id===activeNewsCat?'active':''}" onclick="activeNewsCat='${c.id}';renderNewsPills();fetchVideoNews(false)">${c.label}</button>`).join('');
     }
-
-    async function fetchMovieLookup() {
-      const q = document.getElementById('movieQueryInput').value.trim(); if (!q) return showToast('ရုပ်ရှင်နာမည် ထည့်ပါ', 'warn');
-      try {
-        const res = await fetch(`${apiBase()}/api/movie-lookup?query=${encodeURIComponent(q)}`);
-        if (!res.ok) throw new Error((await res.json()).detail || 'Not found');
-        const d = await res.json();
-        const castStr = (d.cast || []).map(c => `${c.character} (${c.actor})`).join(', ');
-        movieContextText = `Movie: ${d.title} (${d.year}). Cast: ${castStr}. Plot: ${d.overview}`;
-        document.getElementById('movieTitle').textContent = `${d.title} (${d.year}) • ${d.source}`;
-        document.getElementById('movieCast').textContent = castStr || d.overview;
-        const img = document.getElementById('moviePoster'); if (d.poster_url) { img.src = d.poster_url; img.classList.remove('hidden'); }
-        document.getElementById('movieResultBox').classList.remove('hidden');
-      } catch (e) { showToast(e.message, 'error'); }
-    }
-
-    // News
-    function renderBriefCategoryPills() {
-      document.getElementById('briefCategoryPills').innerHTML = BRIEF_CATS.map(c => `<button type="button" onclick="activeBriefCat='${c.id}';renderBriefCategoryPills();fetchDailyBriefLive(false)" class="shrink-0 px-3 py-1 rounded-full text-[11px] border ${c.id===activeBriefCat?'bg-violet-600 text-white border-violet-400':'bg-obsidian text-gray-300 border-white/10'}">${c.label}</button>`).join('');
-    }
-    async function fetchDailyBriefLive(notify = false) {
+    async function fetchVideoNews(notify = false) {
       const dateStr = document.getElementById('briefDateInput').value || new Date().toISOString().slice(0, 10);
       try {
-        const res = await fetch(`${apiBase()}/api/brief?date=${encodeURIComponent(dateStr)}&category=${encodeURIComponent(activeBriefCat)}&limit=16`);
-        const data = await res.json(); currentNewsItems = data.items || [];
-        document.getElementById('briefApiModeBadge').textContent = 'Live'; renderNewsCards();
-        if (notify) showToast(`${dateStr} သတင်းများ Update ပြီးပါပြီ!`, 'success');
-      } catch { document.getElementById('briefApiModeBadge').textContent = 'Offline'; }
+        const res = await fetch(`${apiBase()}/api/video-news?date=${encodeURIComponent(dateStr)}&category=${encodeURIComponent(activeNewsCat)}`);
+        const data = await res.json(); currentVideoNews = data.videos || [];
+        renderVideoNewsGrid();
+        if (notify) showToast(`${dateStr} Video News Update ပြီးပါပြီ!`);
+      } catch { showToast('Video News ခဏစောင့်ပြီး ထပ်နှိပ်ပါ'); }
     }
-    function renderNewsCards() {
-      document.getElementById('briefCardsList').innerHTML = currentNewsItems.map(it => {
-        const p = JSON.stringify({ title: it.titleMy || it.titleEn, hook: it.hookMy, source: it.sourceName, url: it.articleUrl }).replace(/'/g, '&#39;');
-        return `<div class="rounded-xl bg-obsidian border border-white/10 p-3 flex flex-col justify-between gap-2">
-          <div><div class="text-[10px] text-violet-300 font-bold uppercase">${esc(it.category)} • ${esc(it.sourceName)}</div>
-          <div class="text-xs font-bold mt-1 font-myanmar">${esc(it.titleMy || it.titleEn)}</div></div>
-          <div class="flex gap-1.5 pt-2 border-t border-white/5">
-            <button type="button" onclick='downloadBriefItem(${p})' class="px-2 py-1 rounded bg-violet-600 text-[10px] font-bold">⬇ Download</button>
-            <button type="button" onclick='document.getElementById("transcriptInput").value=${JSON.stringify((it.titleMy||it.titleEn)+" — "+it.hookMy)};saveProjectDraft();switchStep(2)' class="px-2 py-1 rounded bg-emerald-600 text-[10px] font-bold">Step 2</button>
-          </div></div>`;
-      }).join('');
+    function renderVideoNewsGrid() {
+      const g = document.getElementById('videoNewsGrid');
+      if (!currentVideoNews.length) { g.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:12px;">Video News မတွေ့သေးပါ (Update နှိပ်ကြည့်ပါ)</div>`; return; }
+      g.innerHTML = currentVideoNews.map(v => `
+        <div class="news-card">
+          <div class="news-thumb">
+            <img src="${esc(v.thumbnail)}" alt="News" />
+            <span class="news-dur">${v.duration ? Math.floor(v.duration/60)+':'+String(v.duration%60).padStart(2,'0') : v.platform}</span>
+          </div>
+          <div style="padding:10px; display:flex; flex-direction:column; gap:8px;">
+            <div style="font-size:10px; color:var(--gold-bright); font-weight:700;">${esc(v.platform)} • ${esc(v.source)}</div>
+            <div style="font-size:12px; font-weight:700; line-height:1.4;">${esc(v.titleMy || v.title)}</div>
+            <button type="button" class="btn-gold" style="padding:8px; font-size:11px;" onclick="handleLinkFetch('${esc(v.video_url)}', 'newsDownloadProg')">⬇ Download &amp; Use Video</button>
+          </div>
+        </div>`).join('');
     }
-    async function translateNewsToBurmese() {
-      if (!currentNewsItems.length) return;
-      if (!apiKeys.gemini && !apiKeys.groq && !serverConfig.gemini && !serverConfig.groq) { switchStep(2); document.getElementById('keysDrawer').classList.remove('hidden'); return showToast('API Key ထည့်ပါ', 'warn'); }
-      showToast('မြန်မာလို ဘာသာပြန်နေပါသည်...', 'info');
+    async function translateNewsTitles() {
+      if (!currentVideoNews.length) return;
+      if (!apiKeys.gemini && !apiKeys.groq && !serverConfig.gemini && !serverConfig.groq) { switchStep(2); document.getElementById('keysDrawer').classList.remove('hidden'); return showToast('API Key ထည့်ပါ'); }
+      showToast('ဘာသာပြန်နေပါသည်...');
       try {
-        const res = await fetch(`${apiBase()}/api/translate-news`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ titles: currentNewsItems.map(i => i.titleEn), gemini_api_key: apiKeys.gemini || '', groq_api_key: apiKeys.groq || '' }) });
+        const res = await fetch(`${apiBase()}/api/translate-news`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ titles: currentVideoNews.map(v => v.title), target_lang: document.getElementById('targetLangSelect').value, gemini_api_key: apiKeys.gemini||'', groq_api_key: apiKeys.groq||'' }) });
         const d = await res.json();
-        (d.translations || []).forEach((tr, i) => { if (currentNewsItems[i]) currentNewsItems[i].titleMy = tr; });
-        renderNewsCards(); showToast('✅ မြန်မာလို ပြန်ပြီးပါပြီ!', 'success');
-      } catch { showToast('ဘာသာပြန် Error', 'error'); }
-    }
-    async function downloadBriefItem(item) {
-      const res = await fetch(`${apiBase()}/api/brief/download`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item) });
-      const data = await res.json(); const a = document.createElement('a'); a.href = `${apiBase()}${data.zip_url}`; a.download = 'news_pack.zip'; a.click();
+        (d.translations || []).forEach((tr, i) => { if (currentVideoNews[i]) currentVideoNews[i].titleMy = tr; });
+        renderVideoNewsGrid();
+      } catch { showToast('Translate Error'); }
     }
 
-    // Step 2
+    // Step 2: Script Extraction (Chunked Background %)
     function selectRecapMode(mode) {
       recapMode = mode;
-      document.querySelectorAll('.mode-btn').forEach(b => b.className = `mode-btn p-2.5 rounded-xl border text-left text-xs ${b.dataset.mode === mode ? 'border-violet-500 bg-violet-600/25 text-white' : 'border-white/15 bg-obsidian text-gray-300'}`);
+      document.querySelectorAll('.mode-card[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
       const isChar = mode === 'character';
       document.getElementById('autoManualToggleBox').classList.toggle('hidden', !isChar);
       document.getElementById('speakerMapperBox').classList.toggle('hidden', !isChar);
       document.getElementById('singleVoiceBox').classList.toggle('hidden', isChar);
       renderSpeakerMapper(); saveProjectDraft();
     }
-    function setCharacterVoiceMode(m) {
-      charVoiceMode = m;
-      document.getElementById('btnVoiceAuto').className = `px-2.5 py-1 rounded-md font-bold ${m === 'auto' ? 'bg-violet-600 text-white' : 'text-gray-300'}`;
-      document.getElementById('btnVoiceManual').className = `px-2.5 py-1 rounded-md font-bold ${m === 'manual' ? 'bg-violet-600 text-white' : 'text-gray-300'}`;
-      if (m === 'auto') detectedSpeakers.forEach(sp => speakerVoiceMap[sp.speaker_id] = sp.auto_profile || 'male_normal');
-      renderSpeakerMapper(); saveProjectDraft();
-    }
 
     async function analyzeVideoToScript() {
-      if (!apiKeys.gemini && !apiKeys.groq && !serverConfig.gemini && !serverConfig.groq) { document.getElementById('keysDrawer').classList.remove('hidden'); return showToast('🔑 Gemini သို့ Groq Key ထည့်ပါ', 'warn'); }
-      if (!selectedLocalFile && !currentServerVideoUrl && !document.getElementById('transcriptInput').value.trim() && !movieContextText) return showToast('Step 1 မှာ Video တင်ပါ (သို့) Transcript ထည့်ပါ', 'warn');
+      if (!apiKeys.gemini && !apiKeys.groq && !serverConfig.gemini && !serverConfig.groq) { document.getElementById('keysDrawer').classList.remove('hidden'); return showToast('⚙️ Gemini သို့ Groq Key ထည့်ပါ'); }
+      if (!selectedLocalFile && !currentServerVideoUrl) return showToast('Step 1 မှာ Video အရင်တင်ပါ (သို့) Download ဆွဲပါ');
       const btn = document.getElementById('aiAnalyzeBtn'); btn.disabled = true;
       setProgress('aiProg', 2, 'Video ကို Server သို့ ပို့နေပါသည်...');
 
@@ -526,27 +571,21 @@
       fd.append('gemini_api_key', apiKeys.gemini || ''); fd.append('groq_api_key', apiKeys.groq || '');
       fd.append('recap_mode', recapMode); fd.append('source_lang', document.getElementById('sourceLangSelect').value);
       fd.append('target_lang', document.getElementById('targetLangSelect').value);
-      fd.append('transcript_hint', document.getElementById('transcriptInput').value.trim());
-      fd.append('movie_context', movieContextText);
-      if (selectedLocalFile) fd.append('file', selectedLocalFile); else if (currentServerVideoUrl) fd.append('server_video_path', currentServerVideoUrl);
+      if (selectedLocalFile) fd.append('file', selectedLocalFile);
+      else if (currentServerVideoUrl) fd.append('server_video_path', currentServerVideoUrl);
 
       try {
         const res = await new Promise((resolve, reject) => {
           const xhr = new XMLHttpRequest();
           xhr.open('POST', `${apiBase()}/api/jobs/analyze`);
-          xhr.upload.onprogress = (ev) => {
-            if (ev.lengthComputable) {
-              const up = Math.round((ev.loaded / ev.total) * 100);
-              setProgress('aiProg', Math.max(3, Math.round(up * 0.15)), `Video Upload တင်နေပါသည် (${up}%)...`);
-            }
+          xhr.upload.onprogress = ev => {
+            if (ev.lengthComputable) setProgress('aiProg', Math.max(2, Math.round((ev.loaded / ev.total) * 12)), `Uploading Video (${Math.round((ev.loaded/ev.total)*100)}%)...`);
           };
           xhr.onload = () => {
-            try {
-              const j = JSON.parse(xhr.responseText);
-              if (xhr.status >= 200 && xhr.status < 300) resolve(j); else reject(new Error(j.detail || 'Upload error'));
-            } catch { reject(new Error('Server error')); }
+            try { const j = JSON.parse(xhr.responseText); xhr.status < 300 ? resolve(j) : reject(new Error(j.detail || 'Error')); }
+            catch { reject(new Error('Server error')); }
           };
-          xhr.onerror = () => reject(new Error('Network error (Server နိုးနေသေးလျှင် ခဏစောင့်ပါ)'));
+          xhr.onerror = () => reject(new Error('Network error'));
           xhr.send(fd);
         });
 
@@ -556,40 +595,50 @@
           detectedSpeakers = data.speakers || []; scenes = data.scenes || []; speakerVoiceMap = {};
           detectedSpeakers.forEach(sp => speakerVoiceMap[sp.speaker_id] = sp.auto_profile || 'male_normal');
           renderScenes(); renderSpeakerMapper(); saveProjectDraft();
-          showToast(`🎉 [${data.ai_provider||'AI'}] Script ထုတ်ပြီးပါပြီ!`, 'success');
-        }, (err) => { btn.disabled = false; showToast(`❌ ${err}`, 'error'); });
-      } catch (err) { btn.disabled = false; setProgress('aiProg', 0, `❌ ${err.message}`); showToast(err.message, 'error'); }
+          showToast('🎉 100% ပြီးစီး! Script အားလုံး ထွက်ပေါ်လာပါပြီ');
+        }, (err) => { btn.disabled = false; showToast('❌ ' + err); });
+      } catch (e) { btn.disabled = false; setProgress('aiProg', 0, '❌ ' + e.message); }
     }
 
     function renderScenes() {
       const choices = detectedSpeakers.map(s => s.speaker_id); if (!choices.length) choices.push('Speaker 1', 'Narrator');
       document.getElementById('scenesList').innerHTML = scenes.map((sc, i) => `
-        <div class="rounded-xl bg-obsidian border border-white/10 p-3 space-y-2">
-          <div class="flex justify-between items-center gap-2">
-            <select onchange="scenes[${i}].speaker=this.value;saveProjectDraft()" class="bg-violet-600/30 text-violet-200 text-[11px] font-bold px-2 py-1 rounded-lg">${choices.map(sp => `<option value="${esc(sp)}" ${sc.speaker===sp?'selected':''}>${esc(sp)}</option>`).join('')}</select>
-            <span class="text-[10px] text-gray-400 truncate flex-1">${esc(sc.original_line||'')}</span>
-            <button type="button" onclick="scenes.splice(${i},1);renderScenes();saveProjectDraft()" class="text-rose-300 text-xs">✕</button>
+        <div class="scene-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+            <select class="select" style="width:auto; padding:4px 8px; font-size:11px; font-weight:700;" onchange="scenes[${i}].speaker=this.value;saveProjectDraft()">
+              ${choices.map(sp => `<option value="${esc(sp)}" ${sc.speaker===sp?'selected':''}>${esc(sp)}</option>`).join('')}
+            </select>
+            <span style="font-size:11px; color:var(--text-muted); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(sc.original_line||'')}</span>
+            <button type="button" class="btn-sub" style="padding:3px 8px;" onclick="scenes.splice(${i},1);renderScenes();saveProjectDraft()">✕</button>
           </div>
-          <textarea rows="2" oninput="scenes[${i}].text=this.value;saveProjectDraft()" class="w-full px-2.5 py-1.5 rounded-lg bg-panel border border-white/10 text-xs text-white font-myanmar">${esc(sc.text)}</textarea>
-          <div class="flex gap-3 text-[11px] text-gray-400">
-            <label>Start(s): <input type="number" value="${sc.videoStartSec||0}" onchange="scenes[${i}].videoStartSec=Number(this.value)||0;saveProjectDraft()" class="w-12 bg-panel px-1.5 py-0.5 rounded text-emerald-300 font-mono" /></label>
-            <label>Cut(s): <input type="number" value="${sc.durationSec||4}" onchange="scenes[${i}].durationSec=Number(this.value)||4;saveProjectDraft()" class="w-12 bg-panel px-1.5 py-0.5 rounded font-mono" /></label>
+          <textarea class="textarea" rows="2" oninput="scenes[${i}].text=this.value;saveProjectDraft()">${esc(sc.text)}</textarea>
+          <div style="display:flex; gap:10px; font-size:11px; color:var(--text-muted); margin-top:6px;">
+            <label>Start(s): <input type="number" class="input" style="width:62px; padding:3px 6px;" value="${sc.videoStartSec||0}" onchange="scenes[${i}].videoStartSec=Number(this.value)||0;saveProjectDraft()" /></label>
+            <label>Cut(s): <input type="number" class="input" style="width:55px; padding:3px 6px;" value="${sc.durationSec||4}" onchange="scenes[${i}].durationSec=Number(this.value)||4;saveProjectDraft()" /></label>
           </div>
         </div>`).join('');
     }
-    function addScene() { scenes.push({ speaker: 'Speaker 1', videoStartSec: scenes.length*8, durationSec: 4, original_line: '', text: 'စာသားအသစ်...' }); renderScenes(); saveProjectDraft(); }
+    function addScene() { scenes.push({ speaker: 'Speaker 1', videoStartSec: scenes.length*8, durationSec: 4, original_line: '', text: '...' }); renderScenes(); saveProjectDraft(); }
 
+    // Step 3: Voice
+    function setCharacterVoiceMode(m) {
+      charVoiceMode = m;
+      document.getElementById('btnVoiceAuto').classList.toggle('active', m === 'auto');
+      document.getElementById('btnVoiceManual').classList.toggle('active', m === 'manual');
+      if (m === 'auto') detectedSpeakers.forEach(sp => speakerVoiceMap[sp.speaker_id] = sp.auto_profile || 'male_normal');
+      renderSpeakerMapper(); saveProjectDraft();
+    }
     function renderSpeakerMapper() {
       if (recapMode !== 'character') return;
       document.getElementById('speakerMapperBox').innerHTML = detectedSpeakers.map(sp => {
         const cur = speakerVoiceMap[sp.speaker_id] || sp.auto_profile || 'male_normal';
-        return `<div class="flex flex-wrap items-center justify-between gap-2 bg-obsidian border border-white/10 p-2.5 rounded-xl text-xs">
-          <div><span class="font-bold text-violet-300">${esc(sp.speaker_id)}</span> <span class="text-[11px] text-gray-400">(${esc(sp.role_desc||'')})</span></div>
-          <div class="flex gap-1.5">
-            <select onchange="charVoiceMode='manual';setCharacterVoiceMode('manual');speakerVoiceMap['${esc(sp.speaker_id)}']=this.value;saveProjectDraft()" class="bg-panel border border-white/15 rounded-lg px-2 py-1 text-[11px] text-white">
+        return `<div class="prog-box" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div><strong style="color:var(--gold-bright);">${esc(sp.speaker_id)}</strong> <span style="font-size:11px;color:var(--text-muted);">(${esc(sp.role_desc||'')})</span></div>
+          <div style="display:flex; gap:6px;">
+            <select class="select" style="width:auto; padding:5px 8px; font-size:11px;" onchange="setCharacterVoiceMode('manual');speakerVoiceMap['${esc(sp.speaker_id)}']=this.value;saveProjectDraft()">
               ${VOICE_OPTIONS.map(v => `<option value="${v.id}" ${cur===v.id?'selected':''}>${v.label}</option>`).join('')}
             </select>
-            <button type="button" onclick="testVoiceProfile(speakerVoiceMap['${esc(sp.speaker_id)}'])" class="px-2 py-1 rounded-lg bg-white/10 text-[11px]">🔊</button>
+            <button type="button" class="btn-sub" onclick="testVoiceProfile(speakerVoiceMap['${esc(sp.speaker_id)}'])">🔊</button>
           </div>
         </div>`;
       }).join('');
@@ -598,9 +647,8 @@
       try {
         const r = await fetch(`${apiBase()}/api/tts-sample`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target_lang: document.getElementById('targetLangSelect').value, profile }) });
         const d = await r.json(); const a = document.getElementById('testAudioPlayer'); a.src = `${apiBase()}${d.audio_url}`; a.play();
-      } catch { showToast('Server Online ဖြစ်မှ စမ်းနိုင်ပါမည်', 'warn'); }
+      } catch { showToast('Server Online ဖြစ်မှ စမ်းနိုင်ပါမည်'); }
     }
-
     async function renderVoiceoverAudio() {
       const btn = document.getElementById('renderVoiceBtn'); btn.disabled = true;
       setProgress('voiceProg', 5, 'Voiceover Job စတင်နေပါသည်...');
@@ -609,87 +657,66 @@
         const { job_id } = await res.json();
         pollBackgroundJob(job_id, 'voiceProg', 'voice', (data) => {
           btn.disabled = false;
-          if (Array.isArray(data.scene_durations)) {
-            data.scene_durations.forEach((dur, idx) => { if (scenes[idx]) scenes[idx].durationSec = dur; });
-            renderScenes(); saveProjectDraft();
-          }
+          if (Array.isArray(data.scene_durations)) { data.scene_durations.forEach((dur, i) => { if (scenes[i]) scenes[i].durationSec = dur; }); renderScenes(); saveProjectDraft(); }
           const full = `${apiBase()}${data.audio_url}`;
           document.getElementById('dubbedAudioPlayer').src = full; document.getElementById('dlDubbedMp3').href = full;
-          document.getElementById('voicePlayerBox').classList.remove('hidden');
-          showToast('🎙️ Voiceover MP3 ပြီးပါပြီ!', 'success');
-        }, (err) => { btn.disabled = false; showToast(err, 'error'); });
-      } catch (e) { btn.disabled = false; showToast(e.message, 'error'); }
+          document.getElementById('voicePlayerBox').classList.remove('hidden'); showToast('🎙️ Voiceover MP3 ပြီးပါပြီ!');
+        }, (err) => { btn.disabled = false; showToast('❌ ' + err); });
+      } catch (e) { btn.disabled = false; showToast(e.message); }
     }
 
-    // Step 3: Viral Kit & Final MP4 Export
-    async function generateViralKit() {
-      if (!apiKeys.gemini && !apiKeys.groq && !serverConfig.gemini && !serverConfig.groq) { switchStep(2); document.getElementById('keysDrawer').classList.remove('hidden'); return showToast('API Key ထည့်ပါ', 'warn'); }
-      const btn = document.getElementById('viralBtn'); btn.disabled = true; btn.textContent = '⏳ Viral Titles & Hooks ဖန်တီးနေပါသည်...';
-      try {
-        const res = await fetch(`${apiBase()}/api/viral-kit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ scenes, target_lang: document.getElementById('targetLangSelect').value, gemini_api_key: apiKeys.gemini||'', groq_api_key: apiKeys.groq||'' }) });
-        if (!res.ok) throw new Error((await res.json()).detail || 'Failed');
-        const d = await res.json();
-        const box = document.getElementById('viralResultBox');
-        box.innerHTML = `
-          <div class="bg-obsidian p-3 rounded-xl border border-white/10"><div class="font-bold text-amber-300 mb-1">📌 Clickable Titles</div>${(d.titles||[]).map(t=>`<div class="py-1 border-b border-white/5 font-myanmar">${esc(t)}</div>`).join('')}</div>
-          <div class="bg-obsidian p-3 rounded-xl border border-white/10"><div class="font-bold text-emerald-300 mb-1">⚡ 3-Second Opening Hooks</div>${(d.hooks||[]).map(h=>`<div class="py-1 border-b border-white/5 font-myanmar">${esc(h)}</div>`).join('')}</div>
-          <div class="bg-obsidian p-3 rounded-xl border border-white/10"><div class="font-bold text-violet-300 mb-1">🖼️ Thumbnail Texts</div><div>${(d.thumbnail_texts||[]).map(x=>`<span class="inline-block mr-2 mb-1 px-2 py-0.5 rounded bg-violet-600/30 font-myanmar">${esc(x)}</span>`).join('')}</div></div>
-          <div class="bg-obsidian p-3 rounded-xl border border-white/10 text-sky-300">${esc(Array.isArray(d.hashtags) ? d.hashtags.join(' ') : (d.hashtags || ''))}</div>`;
-        box.classList.remove('hidden'); showToast('🔥 Viral Kit ထုတ်ပြီးပါပြီ!', 'success');
-      } catch (e) { showToast(e.message, 'error'); }
-      finally { btn.disabled = false; btn.textContent = '⚡ Generate Viral Titles & Hooks'; }
-    }
-
+    // Step 4: Editing & Export
     function setExportRatio(r) {
       exportRatio = r;
-      document.querySelectorAll('.ratio-btn').forEach(b => b.className = `ratio-btn py-2 rounded-xl text-xs font-bold border ${b.dataset.ratio===r ? 'border-violet-500 bg-violet-600/30 text-white' : 'border-white/15 bg-obsidian text-gray-300'}`);
+      document.querySelectorAll('.mode-card[data-ratio]').forEach(b => b.classList.toggle('active', b.dataset.ratio === r));
     }
-
     async function exportFinalVideo() {
-      if (!currentServerVideoUrl) return showToast('Step 2 တွင် Video ကို AI ဖြင့် အရင် Analyze လုပ်ပေးပါ (သို့) Link မှ Download ဆွဲပါ', 'warn');
+      if (!currentServerVideoUrl) return showToast('Step 2 တွင် Video ကို အရင် Extract လုပ်ပေးပါ');
       const btn = document.getElementById('exportMp4Btn'); btn.disabled = true;
       document.getElementById('finalVideoBox').classList.add('hidden');
       setProgress('expProg', 5, 'Export Job စတင်နေပါသည်...');
       try {
         const res = await fetch(`${apiBase()}/api/jobs/export-video`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            target_lang: document.getElementById('targetLangSelect').value, scenes, speaker_voices: speakerVoiceMap,
-            recap_mode: recapMode, single_voice: document.getElementById('singleVoiceSelect').value,
-            server_video_path: currentServerVideoUrl, ratio: exportRatio,
-            zoom: document.getElementById('expZoom').checked, flip: document.getElementById('expFlip').checked, color_grade: document.getElementById('expColor').checked
-          })
+          body: JSON.stringify({ target_lang: document.getElementById('targetLangSelect').value, scenes, speaker_voices: speakerVoiceMap, recap_mode: recapMode, single_voice: document.getElementById('singleVoiceSelect').value, server_video_path: currentServerVideoUrl, ratio: exportRatio, zoom: document.getElementById('expZoom').checked, flip: document.getElementById('expFlip').checked, color_grade: document.getElementById('expColor').checked })
         });
         const { job_id } = await res.json();
         pollBackgroundJob(job_id, 'expProg', 'exp', (data) => {
-          btn.disabled = false;
-          document.getElementById('dlFinalMp4').href = `${apiBase()}${data.video_url}`;
-          document.getElementById('finalVideoBox').classList.remove('hidden');
-          showToast('🚀 Final MP4 Video Ready!', 'success');
-        }, (err) => { btn.disabled = false; showToast(err, 'error'); });
-      } catch (e) { btn.disabled = false; showToast(e.message, 'error'); }
+          btn.disabled = false; document.getElementById('dlFinalMp4').href = `${apiBase()}${data.video_url}`;
+          document.getElementById('finalVideoBox').classList.remove('hidden'); showToast('🚀 Final MP4 Video Ready!');
+        }, (err) => { btn.disabled = false; showToast('❌ ' + err); });
+      } catch (e) { btn.disabled = false; showToast(e.message); }
     }
-
+    async function generateViralKit() {
+      if (!apiKeys.gemini && !apiKeys.groq && !serverConfig.gemini && !serverConfig.groq) { switchStep(2); document.getElementById('keysDrawer').classList.remove('hidden'); return showToast('API Key ထည့်ပါ'); }
+      const btn = document.getElementById('viralBtn'); btn.disabled = true; btn.textContent = '⏳ Creating...';
+      try {
+        const res = await fetch(`${apiBase()}/api/viral-kit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ scenes, target_lang: document.getElementById('targetLangSelect').value, gemini_api_key: apiKeys.gemini||'', groq_api_key: apiKeys.groq||'' }) });
+        const d = await res.json(); const box = document.getElementById('viralResultBox');
+        box.innerHTML = `<strong>Titles:</strong><br>${(d.titles||[]).map(esc).join('<br>')}<br><br><strong>Hooks:</strong><br>${(d.hooks||[]).map(esc).join('<br>')}<br><br><strong>Thumbnail:</strong> ${(d.thumbnail_texts||[]).map(esc).join(' • ')}<br><br><strong>Tags:</strong> ${esc(Array.isArray(d.hashtags)?d.hashtags.join(' '):d.hashtags)}`;
+        box.classList.remove('hidden');
+      } catch { showToast('Error'); } finally { btn.disabled = false; btn.textContent = '🔥 Viral Titles & Hooks'; }
+    }
     function downloadSrtFile() {
       let c = 0; const toT = s => `${String(Math.floor(s/3600)).padStart(2,'0')}:${String(Math.floor((s%3600)/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')},000`;
       const txt = scenes.map((sc, i) => { const a = toT(c); c += (Number(sc.durationSec)||4); return `${i+1}\n${a} --> ${toT(c)}\n[${sc.speaker}] ${sc.text}\n`; }).join('\n');
       const u = URL.createObjectURL(new Blob([txt], { type: 'text/plain' })); const a = document.createElement('a'); a.href = u; a.download = 'subtitles.srt'; a.click();
     }
 
-    function resumeBackgroundJobs() {
-      try {
-        const jobs = JSON.parse(localStorage.getItem(ACTIVE_JOBS_KEY) || '{}');
-        if (jobs.ai) pollBackgroundJob(jobs.ai, 'aiProg', 'ai', (d) => { detectedSpeakers=d.speakers||[]; scenes=d.scenes||[]; renderScenes(); renderSpeakerMapper(); saveProjectDraft(); }, ()=>{});
-        if (jobs.voice) pollBackgroundJob(jobs.voice, 'voiceProg', 'voice', (d) => { document.getElementById('dubbedAudioPlayer').src=`${apiBase()}${d.audio_url}`; document.getElementById('dlDubbedMp3').href=`${apiBase()}${d.audio_url}`; document.getElementById('voicePlayerBox').classList.remove('hidden'); }, ()=>{});
-        if (jobs.exp) pollBackgroundJob(jobs.exp, 'expProg', 'exp', (d) => { document.getElementById('dlFinalMp4').href=`${apiBase()}${d.video_url}`; document.getElementById('finalVideoBox').classList.remove('hidden'); }, ()=>{});
-      } catch {}
-    }
-
     (function init() {
+      if (localStorage.getItem(THEME_STORAGE) === 'day') { document.body.classList.add('day-mode'); document.getElementById('themeBtn').textContent = '🌙 Night'; }
+      const savedLang = localStorage.getItem(UI_LANG_STORAGE) || 'my';
+      document.getElementById('uiLangSelect').value = savedLang; changeUiLang(savedLang);
       checkServerHealth(); loadAllKeys(); loadProjectDraft();
       document.getElementById('singleVoiceSelect').innerHTML = VOICE_OPTIONS.map(v => `<option value="${v.id}">${v.label}</option>`).join('');
       document.getElementById('briefDateInput').value = new Date().toISOString().slice(0, 10);
-      renderBriefCategoryPills(); fetchDailyBriefLive(false); renderScenes(); selectRecapMode(recapMode); resumeBackgroundJobs();
+      renderNewsPills(); renderScenes(); selectRecapMode(recapMode);
+      try {
+        const jobs = JSON.parse(localStorage.getItem(JOBS_STORAGE) || '{}');
+        if (jobs.ai) pollBackgroundJob(jobs.ai, 'aiProg', 'ai', d => { detectedSpeakers=d.speakers||[]; scenes=d.scenes||[]; renderScenes(); renderSpeakerMapper(); saveProjectDraft(); }, ()=>{});
+        if (jobs.voice) pollBackgroundJob(jobs.voice, 'voiceProg', 'voice', d => { document.getElementById('dubbedAudioPlayer').src=`${apiBase()}${d.audio_url}`; document.getElementById('dlDubbedMp3').href=`${apiBase()}${d.audio_url}`; document.getElementById('voicePlayerBox').classList.remove('hidden'); }, ()=>{});
+        if (jobs.exp) pollBackgroundJob(jobs.exp, 'expProg', 'exp', d => { document.getElementById('dlFinalMp4').href=`${apiBase()}${d.video_url}`; document.getElementById('finalVideoBox').classList.remove('hidden'); }, ()=>{});
+      } catch {}
     })();
   </script>
 </body>
